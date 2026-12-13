@@ -1,6 +1,14 @@
 # ThomOS
 
-ThomOS is a voice-first Linux desktop. Jack or Jill can speak, show a number, turn into a symbol, lay out a checklist or move a browser window. This repository contains the **v27 source snapshot**, an offline display demo and the [signed application releases](https://github.com/hooperalex/thomos-updates/releases).
+**A desktop that takes the shape of your words.**
+
+![A liquid heart becomes 26, a beach checklist updates and a train timetable appears](demo/thomos.gif)
+
+*The v27 display running with sample data.*
+
+Say **“Hey Jill”** and wait for the chime. **“What’s the temperature? Make me a packing list for the beach.”** As you pack, say **“Tick off the water bottle.”** Then ask for train times. The desktop changes with the conversation.
+
+ThomOS is a voice-first Linux desktop for 64-bit Intel and AMD PCs. Boot it from a spare USB, explore websites, draw charts or build a small app by talking.
 
 ## Try the display
 
