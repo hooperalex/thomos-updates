@@ -1,18 +1,43 @@
 # ThomOS
 
-**A desktop that takes the shape of your words.**
+**I wanted my two sons to have a computer that takes the shape of their words.**
 
-![A liquid heart becomes 26, a beach checklist updates and a train timetable appears](demo/thomos.gif)
+I work in AI at a big tech company. With a few weeks of paternity leave, I wanted to put those skills to work on something for my boys. What would their first experience of AI look like if they could talk to the computer, watch it change shape and play with the answer?
 
-*The v27 display running with sample data.*
+I kept coming back to *Flubber*. Give the screen a little of that blue-green bounce, add a hint of [Weebo](https://d23.com/a-to-z/flubber-film/), the flying robot with a personality of her own, and see how much of the usual desktop I could take away.
 
-Say **“Hey Jill”** and wait for the chime. **“What’s the temperature? Make me a packing list for the beach.”** As you pack, say **“Tick off the water bottle.”** Then ask for train times. The desktop changes with the conversation.
+![ThomOS changes from a liquid heart to 26, checks off a beach packing list and brings up train times](demo/thomos.gif)
 
-ThomOS is a voice-first Linux desktop for 64-bit Intel and AMD PCs. Boot it from a spare USB, explore websites, draw charts or build a small app by talking.
+*Ten seconds with the real v27 display and sample data.*
+
+**[Try the offline demo](#try-the-display)** · **[Boot from USB](#boot-from-usb)** · **[Join in](#join-in)**
+
+## One surface, many shapes
+
+Imagine getting ready for the beach. You say **“Hey Jill”**, wait for the chime and ask **“How warm is it?”** The little blob becomes **26**. Ask what to pack and it becomes a checklist. **“We’ve got the water bottle.”** A tick appears. Ask when the train leaves and the same space fills with a timetable.
+
+That’s the design idea behind ThomOS. Jack and Jill have a small kit of reusable parts, including shapes, lists, tables and charts. The assistant sends the data and picks a layout. The computer draws it locally. That keeps the screen simple and cuts the work needed to show an answer while the conversation is still going.
+
+## The swarm
+
+My enterprise brain kicked in here. If one computer struggles with its camera and finds a fix, why should every other family have to discover it again?
+
+I want every installation to be able to teach the others. I call that the **swarm**. The first piece is working in the private pilot. An enrolled machine can spot a recurring problem, try a limited local adjustment and send a proposed change back for review. Once a maintainer reproduces the problem and tests the fix, a signed app update can carry it to other machines.
+
+Today, releases still come from one place. The public USB can receive signed app updates once installed. It comes without the private pilot credentials, so sharing an improvement starts here on GitHub.
+
+## Join in
+
+What would make a kid light up the first time they talk to a computer? [Pitch a new interaction](https://github.com/hooperalex/thomos-updates/issues/new?template=idea.md), [report something that went wrong](https://github.com/hooperalex/thomos-updates/issues/new?template=bug.md) or [build a small change](CONTRIBUTING.md). You can try the display and contribute without an API key or a spare PC.
+
+## Boot from USB
+
+ThomOS is an experimental voice-first Linux desktop for 64-bit Intel and AMD PCs.
+
 
 **[Download the v27 USB image](https://github.com/hooperalex/thomos-updates/releases/download/v27/ThomOS-v27-x86_64-UEFI.img)** · **[Make a bootable USB](USB-START.md)** · [Release notes and checksum](https://github.com/hooperalex/thomos-updates/releases/tag/v27)
 
-You’ll need a spare 4 GB or larger USB stick, 64-bit UEFI with Secure Boot off, internet and your own billed OpenAI API key for voice. Flashing erases the selected stick. To explore the visuals for free, start with the demo below.
+You’ll need a spare 4 GB or larger USB stick, 64-bit UEFI with Secure Boot off, internet and your own billed OpenAI API key for voice. Flashing erases the selected stick. For family testing, use it with an adult. Live voice sends audio to OpenAI, and the system can save calls locally. The offline demo uses sample data.
 
 ## Try the display
 
