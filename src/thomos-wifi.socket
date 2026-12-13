@@ -1,0 +1,13 @@
+[Unit]
+Description=ThomOS local Wi-Fi control
+
+[Socket]
+ListenStream=/run/thomos-wifi.sock
+SocketUser=voice
+SocketMode=0600
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

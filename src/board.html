@@ -1,0 +1,124 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Developer feedback</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(#23433519 1px,transparent 1.15px) 0 0 / 18px 18px,#edf1e9;color:#193b34;font:500 clamp(16px,1.38vw,26px)/1.42 Quicksand,system-ui,sans-serif;overflow-wrap:anywhere}
+main,header{max-width:92em;margin:auto;padding:0 4vw}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em;padding-top:4vh}
+h1{font:600 clamp(2rem,4.4vw,6rem)/1.1 Georgia,serif;letter-spacing:-.05em;margin:0}
+h2{font-size:1.03em;margin:0 0 .9em;display:flex;align-items:center;gap:1em}
+h2:after{content:"";border-top:1px solid #284d3b42;flex:1}
+h1,#admin,small{display:flex;align-items:center;gap:.5em}
+svg{width:1.38em;flex:none;display:block}
+h1 svg{width:1.1em;transform:rotate(-6deg)}
+h2 svg{color:#227a68}
+small svg{color:#28604e}
+#admin{border:1px solid #23453c40;border-radius:2em;padding:.46em .9em;background:#ffffff8f}
+aside{max-width:92em;margin:1em auto 1.5em;padding:0 4vw;font-size:.94em}
+section{margin-bottom:2em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16em),1fr));gap:1.15em}
+article{position:relative;padding:1.2em 1em;background:linear-gradient(178deg,#fff2b9,#fff9d9 86%);border-radius:3px 3px 1em 3px;box-shadow:0 .4em .7em -.5em #2e28194f;border-top:.18em solid #e6cb6e}
+article:before{content:"";position:absolute;top:-.42em;left:calc(50% - 2em);width:4em;height:.85em;background:#e5d4abd9;transform:rotate(3deg)}
+article[data-id="8"]{background:linear-gradient(176deg,#ffccae,#ffded0);border-color:#db8560}
+article[data-id="26"]{background:linear-gradient(176deg,#bde8df,#d3f4ed);border-color:#5ba492}
+small,#admin{font-weight:700;font-size:.76em;letter-spacing:.03em}
+p{margin:.48em 0;white-space:pre-wrap}
+.note{font-size:.86em;opacity:.85}
+.ticket{border-top:1px solid #15533f35;margin-top:.7em;padding-top:.6em}
+.reply{border-left:.17em solid #1a7665;padding-left:.75em}
+.focus{max-width:43em;margin:auto;font-size:1.18em}
+.focus .grid{display:block}
+@media(prefers-reduced-motion:no-preference){
+.arrive{animation:stick .52s cubic-bezier(.18,.74,.25,1.22) both;transform-origin:50% 6%}
+@keyframes stick{0%{opacity:0;transform:translateY(-25px) rotate(-4deg) scale(.92)}65%{opacity:1;transform:rotate(1.4deg)}100%{transform:rotate(0)}}
+}
+</style>
+<header><h1><svg aria-hidden="true" viewBox="0 0 42 42" stroke="#163d39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="6" y="8" width="29" height="30" rx="5" fill="#78d3c4" transform="rotate(15 20 20)"/>
+<path d="M8 4h21a4 4 0 0 1 4 4v16L22 34H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z" fill="#ffefad"/>
+<path d="M22 34v-6a4 4 0 0 1 4-4h7Z" fill="#ffad89"/>
+<path d="M11 14h13M11 20h9"/><path d="m31 2 1.7 5 5 1.7-5 1.7L31 15l-1.7-4.6-5-1.7 5-1.7Z" fill="white"/>
+</svg>Developer feedback</h1><div id="admin"></div></header>
+<aside>Try “Open feedback card eight” or “Add feedback”.</aside>
+<main></main>
+<script nonce="__NONCE__">
+const main=document.querySelector('main'),admin=document.querySelector('#admin')
+let previous='',seen=new Map()
+function add(parent,tag,value,cls=''){
+  const e=document.createElement(tag)
+  e.className=cls
+  e.textContent=value
+  parent.append(e)
+  return e
+}
+function glyph(el,kind){
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  icon.setAttribute('aria-hidden','true')
+  icon.setAttribute('viewBox','0 0 24 24')
+  const path=document.createElementNS(icon.namespaceURI,'path')
+  const symbols={
+    pending:'M4 5h16v14H4zM4 13h5l1 2h4l1-2h5',
+    sent:'M3 11 21 3l-7 18-3-7zM11 14 21 3',
+    active:'M3 12a9 9 0 1 0 9-9M12 7v5l4 2',
+    testing:'M9 3h6M10 3v7L4 20h16l-6-10V3M8 14h8',
+    done:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m5 0 3 3 6-7',
+    flag:'M6 21V4q3-2 7 0t7 0v10q-3 2-7 0t-7 0',
+    local:'M5 4h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M8 21h8m-4 0v-4',
+    message:'M3 6h18v13H3zM3 6l9 7 9-7'
+  }
+  for(const [k,v] of Object.entries({d:symbols[kind],fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linejoin':'round','stroke-linecap':'round'}))path.setAttribute(k,v)
+  icon.append(path)
+  el.prepend(icon)
+}
+async function draw(){
+  const response=await fetch('/cards')
+  if(!response.ok)throw Error('Board unavailable')
+  const data=await response.json()
+  const signature=JSON.stringify(data)+location.hash
+  if(previous===signature)return
+  previous=signature
+  admin.textContent=data.admin?'Admin configured':'Local only · Admin not connected'
+  glyph(admin,data.admin?'done':'local')
+  const focus=Number(location.hash.slice(1))
+  main.classList.toggle('focus',!!focus)
+  main.replaceChildren()
+  const priority=id=>id===8?3:id===26?2:id>26?1:0
+  data.stages.forEach((name,i)=>{
+    const cards=data.cards.filter(c=>c.stage===i&&(!focus||focus===c.id)).sort((a,b)=>priority(b.id)-priority(a.id)||(a.id>26?b.id-a.id:a.id-b.id))
+    if(!cards.length)return
+    const group=add(main,'section','')
+    glyph(add(group,'h2',focus?name:name+' · '+cards.length),['pending','sent','active','testing','done'][i])
+    const grid=add(group,'div','','grid')
+    cards.forEach((c,j)=>{
+      const key=JSON.stringify(c)
+      const note=add(grid,'article','')
+      note.dataset.id=c.id
+      if(focus||seen.get(c.id)!==key){
+        note.className='arrive'
+        if(!seen.size||!seen.has(c.id))note.style.animationDelay=Math.min(j*30,300)+'ms'
+      }
+      seen.set(c.id,key)
+      add(note,'small','#'+c.id+(c.id===8?' · First priority':c.id===26?' · High priority':''))
+      if(c.id===8||c.id===26)glyph(note.querySelector('small'),'flag')
+      add(note,'p',c.title)
+      if(c.notes)add(note,'p',c.notes,'note')
+      for(const t of c.tickets){
+        const panel=add(note,'div','','ticket')
+        add(panel,'small',t.state.toUpperCase()+(t.remote?' · '+t.remote:''))
+        glyph(panel.querySelector('small'),'message')
+        if(t.destination)add(panel,'p',t.destination,'note')
+        add(panel,'p',t.body)
+        if(t.failure)add(panel,'p',t.failure+(t.state==='failed'?' · Review to retry':' · Waiting for reply sync'),'note')
+        if(t.state==='draft'&&data.admin)add(panel,'p','Say “Review ticket '+c.id+'”','note')
+        t.replies.forEach(reply=>add(panel,'p',reply,'reply'))
+      }
+    })
+  })
+  if(!main.childElementCount)add(main,'p','Card not found.')
+}
+async function refresh(){try{await draw()}catch{previous='';admin.textContent='Reconnecting…'}}
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);refresh()})
+setInterval(()=>{if(!document.hidden)refresh()},2200)
+refresh()
+</script></html>

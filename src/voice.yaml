@@ -1,0 +1,20 @@
+vmType: vz
+cpus: 4
+memory: 5GiB
+disk: 10GiB
+images:
+- location: https://cloud.debian.org/images/cloud/trixie/20261209-2687/debian-13-generic-arm64-20261209-2687.qcow2
+  arch: aarch64
+  digest: sha512:926d2b1d837b0ea2fbca66cebf07344f3510762e18f3d0a21c7688cc9992a6f099d0a4e5cd6ad28c8e0a45cc40f6849e5c9f46a61c392199ecade94a27bc92fc
+mounts: []
+containerd:
+  system: false
+  user: false
+video:
+  display: default
+audio:
+  device: vz
+  microphone: true
+portForwards:
+- guestPortRange: [1, 65535]
+  ignore: true

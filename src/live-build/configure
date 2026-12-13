@@ -1,0 +1,92 @@
+#!/bin/bash
+# Run in the fresh amd64 staging chroot only.
+set -euo pipefail
+test -f /tmp/jarvis-build/voice-pilot.tar.gz && test -f /usr/sbin/policy-rc.d
+cd /tmp/jarvis-build
+export DEBIAN_FRONTEND=noninteractive SYSTEMD_OFFLINE=1
+tar xzf voice-pilot.tar.gz
+cd voice-pilot
+# Enable services for first boot. There is no running init in the build root.
+mkdir -p /tmp/jarvis-build/offline
+cat > /tmp/jarvis-build/offline/systemctl <<'CONTROL'
+#!/bin/bash
+case "$1" in
+ daemon-reload|restart) exit 0 ;;
+ enable|disable|mask)
+   op=$1; shift
+   if [[ $1 == --now ]]; then shift; fi
+   exec /usr/bin/systemctl --root=/ "$op" "$@" ;;
+ *) exit 1 ;;
+esac
+CONTROL
+chmod 755 /tmp/jarvis-build/offline/systemctl
+export PATH="/tmp/jarvis-build/offline:$PATH"
+cp release.py ../release-runtime.py
+sed -i 's/"enable","--now","voice-release.timer"/"enable","voice-release.timer"/' release.py
+bash install.sh
+install -m755 ../release-runtime.py /usr/local/sbin/voice-release
+install -m755 pilot-install ../live-console /opt/voice/
+install -m644 pilot-check.py pilot-settings.py ../internal-install.py ../live-settings.py /opt/voice/
+ln -sf /opt/voice/pilot-install /usr/local/sbin/voice-pilot
+install -m644 ../live-settings.service /etc/systemd/system/
+cat >/etc/systemd/system/jarvis-console.service <<'UNIT'
+[Unit]
+Description=Jarvis physical setup console
+After=systemd-user-sessions.service
+Conflicts=getty@tty2.service
+[Service]
+ExecStart=/opt/voice/live-console
+Restart=always
+RestartSec=3
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty2
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat >/etc/systemd/system/voice-pilot-check.service <<'UNIT'
+[Unit]
+Description=Voice readiness on boot
+After=getty@tty1.service network.target
+[Service]
+Type=oneshot
+ExecStart=/opt/voice/pilot-install startup
+TimeoutStartSec=120
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl mask getty@tty2.service
+
+systemctl enable live-settings.service jarvis-console.service voice-pilot-check.service
+systemctl disable NetworkManager-wait-online.service
+# The voice user has no password, sudo rights or access to raw block devices.
+passwd -l root
+echo jarvis-live >/etc/hostname
+printf '127.0.0.1 localhost\n127.0.1.1 jarvis-live\n::1 localhost ip6-localhost\n' >/etc/hosts
+: >/etc/fstab
+: >/etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ln -s /etc/machine-id /var/lib/dbus/machine-id
+printf 'RESUME=none\n' >/etc/initramfs-tools/conf.d/resume
+# Build all storage drivers needed to find removable media.
+printf '%s\n' vfat nls_cp437 nls_ascii usb_storage uas xhci_pci xhci_hcd squashfs overlay >>/etc/initramfs-tools/modules
+sed -i 's/^MODULES=.*/MODULES=most/' /etc/initramfs-tools/initramfs.conf
+if ! test -s /initrd.img; then update-initramfs -c -k "$(basename "$(readlink -f /vmlinuz)" | sed 's/^vmlinuz-//')"; fi
+lsinitramfs /initrd.img >/tmp/boot-modules
+for pattern in scripts/live vfat.ko usb-storage.ko xhci-pci.ko squashfs.ko overlay.ko; do
+ if ! grep -q "$pattern" /tmp/boot-modules; then update-initramfs -u -k all; break; fi
+done
+rm -f /tmp/boot-modules
+# Do not ship the builder's resolver or personal search domains.
+: >/etc/resolv.conf
+printf '[main]\ndns=default\nrc-manager=file\n' >/etc/NetworkManager/conf.d/voice-live.conf
+# Prompt only during unarmed live sessions. The installed Mac VM keeps its usual hint.
+install -d /tmp/boot
+cp -L /vmlinuz /tmp/boot/vmlinuz
+cp -L /initrd.img /tmp/boot/initrd.img
+grub-mkstandalone -O x86_64-efi --locales= --fonts=unicode --themes= --modules="part_gpt fat search search_label linux normal" -o /tmp/boot/BOOTX64.EFI boot/grub/grub.cfg=/tmp/jarvis-build/grub.cfg
+rm -f /usr/sbin/policy-rc.d /etc/apt/apt.conf.d/99live /etc/dpkg/dpkg.cfg.d/99-live-build

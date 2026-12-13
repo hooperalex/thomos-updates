@@ -1,0 +1,7 @@
+[Unit]
+Description=Retry pending ThomOS updates
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=30min
+[Install]
+WantedBy=timers.target

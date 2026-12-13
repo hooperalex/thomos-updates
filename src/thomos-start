@@ -1,0 +1,19 @@
+#!/bin/bash
+export TERM=linux
+trap 'exit 0' INT TERM
+clear
+printf '\033[1;36m\n   ThomOS   /   USB\033[0m\n\n   Enter    Run from USB\n   I        Install ThomOS\n   K        Repair an existing installation\n\n   Starting from USB in 10 seconds ...\n'
+read -rsn1 -t 10 action || exit 0
+case "${action^^}" in
+ I) clear
+    printf '\n   Install ThomOS\n\n   W   Use the entire drive (erases all files on that drive)\n   I   Use an existing empty ext4 partition\n\n   Enter to go back to live mode\n'
+    read -rsn1 choice
+    case "${choice^^}" in W) mode=whole;; I) mode=alongside;; *) exit 0;; esac ;;
+ K) mode=repair ;;
+ *) exit 0 ;;
+esac
+python3 -IB /opt/voice/internal-install.py "--$mode"
+printf '\n   P   Shut down to remove the USB\n   Enter to run from USB\n'
+read -rsn1 action
+if [[ ${action^^} == P ]]; then systemctl --no-block poweroff; fi
+exit 0

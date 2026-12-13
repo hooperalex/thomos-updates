@@ -1,0 +1,9 @@
+[Unit]
+Description=ThomOS local wireless and audio setup
+After=NetworkManager.service systemd-modules-load.service
+Wants=NetworkManager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -IB /opt/voice/wifi_drivers.py --boot
+[Install]
+WantedBy=multi-user.target

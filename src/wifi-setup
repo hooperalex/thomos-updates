@@ -1,0 +1,13 @@
+#!/bin/bash
+# Run from a trusted administrator terminal on the target laptop.
+set -euo pipefail
+systemctl enable --now NetworkManager
+nmcli radio wifi on
+if ! nmcli -t -f TYPE device | grep -qx wifi; then
+  echo 'No wireless adapter detected. The Mac VM uses the host connection.'
+  echo 'For a physical laptop, check the Wi-Fi driver and firmware with lspci -k or lsusb.'
+  exit 2
+fi
+nmcli dev wifi rescan || true
+nmtui-connect
+nmcli -f DEVICE,TYPE,STATE device

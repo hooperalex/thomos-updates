@@ -1,0 +1,87 @@
+#!/bin/bash
+# Dedicated Debian pilot. No changes without an explicit subcommand.
+set -euo pipefail
+base=$(cd "$(dirname "$0")" && pwd)
+fail() { echo "$*" >&2; exit 1; }
+usage() {
+  echo "Usage: bash pilot-install {package NEW.tar.gz | dry-run | install [--pilot-id ID] | check | exercise | arm | mute | export | import}"
+}
+cmd=${1:-help}
+shift || true
+case "$cmd" in
+  package) [[ $# == 1 ]] || fail "Choose a new archive path."
+    exec python3 -B "$base/pilot-check.py" package "$1" ;;
+  dry-run) exec python3 -B "$base/pilot-check.py" dry-run ;;
+  help|--help|-h) usage; exit 0 ;;
+  install|check|exercise|arm|mute|export|import|startup) ;;
+  *) usage; exit 2 ;;
+esac
+[[ $EUID == 0 ]] || fail "Run this command with sudo on the Debian target."
+if [[ $cmd == install ]]; then
+  pilot=''
+  if (( $# )); then
+    [[ $# == 2 && $1 == --pilot-id && $2 =~ ^[a-z0-9][a-z0-9_-]{0,39}$ ]] || fail "Invalid pilot ID."
+    pilot=$2
+  fi
+  [[ $(tty || true) != /dev/tty1 ]] || fail "Use tty2 or SSH. Installation restarts tty1."
+  python3 -B "$base/pilot-check.py" dry-run
+  if id voice >/dev/null 2>&1 && [[ ! -f /opt/voice/.installed ]]; then
+    fail "Unrelated voice account found. Use a clean target."
+  fi
+  cd "$base"
+  for stage in packages.sh wake-install.sh face-install.sh dictation-install.sh embedding-install.sh install.sh; do
+    echo "Running $stage"
+    bash "$stage"
+  done
+  if [[ -n $pilot ]]; then /usr/local/sbin/voice-release enroll "$pilot" pilot; fi
+  install -m644 pilot-check.py pilot-settings.py /opt/voice/
+  install -m755 pilot-install /opt/voice/
+  ln -sfn /opt/voice/pilot-install /usr/local/sbin/voice-pilot
+  cat >/etc/systemd/system/voice-pilot-check.service <<'UNIT'
+[Unit]
+Description=Voice pilot readiness checks
+After=getty@tty1.service network.target
+[Service]
+Type=oneshot
+ExecStart=/opt/voice/pilot-install startup
+TimeoutStartSec=120
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable voice-pilot-check.service
+  exec /opt/voice/pilot-install startup
+fi
+[[ $# == 0 ]] || fail "Use standard input or output for settings."
+cd /opt/voice
+uid=$(id -u voice)
+runtime="/run/user/$uid"
+python=/opt/voice/env/bin/python
+as_voice() { runuser -u voice -- env HOME=/home/voice XDG_RUNTIME_DIR="$runtime" LC_ALL=C.UTF-8 "$@"; }
+case "$cmd" in
+  check|exercise|startup) exec runuser -u voice -- env HOME=/home/voice XDG_RUNTIME_DIR="$runtime" LC_ALL=C.UTF-8 "$python" -B /opt/voice/pilot-check.py "$cmd" ;;
+  export|import) as_voice "$python" -B /opt/voice/pilot-settings.py "$cmd" ;;
+  arm)
+    as_voice "$python" -B /opt/voice/pilot-check.py check
+    [[ -t 0 ]] || fail "Arm at an interactive terminal."
+    read -r -s -p 'OpenAI API key for this boot: ' key
+    echo
+    [[ -n $key ]] || fail "No key entered."
+    printf '%s' "$key" | as_voice bash -c '
+      set -eu
+      umask 077
+      tmp=$(mktemp "$XDG_RUNTIME_DIR/pilot-key.XXXXXX")
+      trap '\''rm -f "$tmp"'\'' EXIT
+      cat > "$tmp"
+      mv -T "$tmp" "$XDG_RUNTIME_DIR/voice-key"'
+    unset key
+    for _ in {1..30}; do
+      if [[ $(curl -fsS --max-time 2 http://127.0.0.1:8090/status || true) == sleep ]]; then
+        echo "Armed. Say Hey Jarvis."; exit 0
+      fi
+      sleep 1
+    done
+    as_voice rm -f "$runtime/voice-key"
+    fail "Wake readiness timed out. Temporary key removed." ;;
+  mute) as_voice rm -f "$runtime/voice-key"; echo "Temporary key removed." ;;
+esac

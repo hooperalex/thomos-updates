@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about:; img-src data:; connect-src 'none'">
+<title>ThomOS · Display lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081016;color:#edf6fc;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:clamp(14px,3vw,42px)}
+header,.bar,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{padding-bottom:24px}h1{font-size:23px;margin:0;letter-spacing:-.8px}em{font-style:normal;color:#78edd3}
+header span,small,p{color:#a5bcc9}header span{font-size:13px}p{margin:7px 0 16px}
+section{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,31%);gap:20px}
+article,aside{min-width:0;border:1px solid #243843;background:#101e27;border-radius:19px;overflow:hidden}
+article{display:flex;flex-direction:column}iframe{display:block;border:0;background:#000;width:100%;height:clamp(400px,57vh,740px);flex:1 0 auto}
+.bar,aside{padding:18px}button,input{color:inherit;font:inherit}button{padding:8px 14px;border-radius:24px;cursor:pointer;background:#142a35;border:1px solid #345062}
+button:hover{border-color:#78edd3}button[aria-pressed=true]{background:#87efd9;color:#082028;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid #67bcff;outline-offset:3px}
+input{accent-color:#72e6d2;width:100%}input[type=text]{padding:10px;border:1px solid #395460;background:#08151d;border-radius:8px;margin-top:6px}
+h2{font-size:19px;margin:0}output{font-variant-numeric:tabular-nums;color:#80e7cd}
+pre{background:#07131a;color:#a1e3ff;font:13px/1.6 ui-monospace,monospace;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;border-radius:10px;margin:8px 0}
+#edit{min-height:80px}#note{min-height:4.6em}footer{padding-top:18px;color:#9bb4c0;font-size:13px}
+@media(max-width:840px){section{grid-template-columns:1fr}iframe{height:55vh;min-height:320px}.bar{gap:7px;padding:12px}button{padding:7px 11px}#note{min-height:0}}
+</style>
+<main><header><h1>Thom<em>OS</em> &nbsp; Display lab</h1><span>v27 &nbsp; / &nbsp; Offline preview &nbsp; / &nbsp; Simulated input</span></header>
+<section><article><iframe title="ThomOS home renderer" sandbox="allow-scripts"></iframe><div class="bar" id="presets"></div></article>
+<aside><h2 id="name"></h2><p id="note"></p><div id="edit"><label id="textLabel">Display value<input id="value" type="text" maxlength="24"></label></div>
+<div class="row"><label for="power" id="caption">Speech level</label><output id="amount"></output></div><input id="power" type="range" min="0" max="100" value="58">
+<div class="row" style="margin-top:20px"><b>GET /visual</b><small>Sample response</small></div>
+<pre id="payload"></pre><small id="trace"></small></aside></section>
+<footer>Choose a state to send sample data to the original home renderer. No microphone, camera, network or account is used. Open README.md for the source map.</footer></main>
+<script>
+const $=id=>document.getElementById(id), frame=document.querySelector('iframe')
+const examples=[
+ ['Speaking','talk','The renderer traces a symbol and fills it with the liquid surface. Try another emoji.','companion.py · Visuals.match → home.html · choose','🌊'],
+ ['Idle','sleep','A small ripple responds to the local microphone level. Try moving the slider.','health.py · MicInput → agent.py · visual_state'],
+ ['Connecting','wait','The ear signals that audio is connecting. It takes priority over icon cues.','home.html · earState → choose'],
+ ['Listening','listen','The visitor’s words can suggest a symbol before the assistant replies.','companion.py · ListeningCues → agent.py · visual_state','🌙'],
+ ['Number','talk','A # prefix routes the value through the digit tracer. Try a different whole number.','companion.py · numeric_cue → home.html · numberShape','26'],
+ ['Heart','talk','A named morph reshapes the surface. Select Heart again to replay the effect.','media.py · handle → home.html · requestShape'],
+ ['Checklist','talk','A form takes over the stage. Edit the heading to see the renderer lay out the sheet again.','forms.py → home.html · present → sizeForm','Pack for the beach'],
+ ['Table','talk','The same renderer lays out columns, cells and a highlighted row.','forms.py → home.html · present → row','Train times'],
+ ['Mind map','talk','Branch labels and details become a diagram drawn with SVG.','forms.py → home.html · drawMindMap','Garden']
+]
+let index=0,serial=0,current
+function update(){
+ const [name,state,note,trace,initial]=examples[index],value=$('value').value.trim()||initial
+ const d={state,orbMotion:'center'},level=Number($('power').value)/100
+ if(state==='talk')d.level=level
+ if(state==='sleep'){d.micPulse=level;d.wakePhrase='Hey Jill'}
+ if(index===0||index===3)d.cards=[{icon:Array.from(value)[0]}]
+ if(index===4)d.cards=[{icon:'#'+(value.replace(/\D/g,'').slice(0,7)||'0')}]
+ if(index===5)d.morph={id:String(serial),shape:'heart',duration:7}
+ if(index===6)d.form={id:'kit',kind:'tasks',title:value,rows:[['Towel'],['Water bottle'],['Sunscreen']],checked:[true,false,false],highlight:1}
+ if(index===7)d.form={id:'trains',kind:'table',title:value,columns:['Line','Leaves','Track'],rows:[['Coast','09:10','3'],['River','09:25','1'],['Hill','09:40','2']],highlight:1}
+ if(index===8)d.form={id:'garden',kind:'mind_map',title:value,rows:[['Plants','Mint','Basil'],['Water','Drip line'],['Tools','Trowel'],['Sun','Morning']]}
+ $('amount').textContent=$('power').disabled?'—':level.toFixed(2)
+ current=d;$('payload').textContent=JSON.stringify(d,null,2)
+ frame.contentWindow.postMessage({visual:d},'*')
+}
+function select(i){
+ index=i;serial++
+ const [name,state,note,trace,initial]=examples[i]
+ $('name').textContent=name;$('note').textContent=note;$('trace').textContent=trace
+ $('textLabel').hidden=!initial;$('value').value=initial||''
+ $('textLabel').firstChild.nodeValue=i===4?'Number':i>5?'Heading':'Emoji'
+ $('caption').textContent=i===1?'Microphone pulse':'Speech level'
+ $('power').disabled=!['sleep','talk'].includes(state)
+ Array.from($('presets').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ update()
+}
+examples.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);$('presets').append(b)})
+$('power').oninput=$('value').oninput=update
+select(0)
+const original=new TextDecoder().decode(Uint8Array.from(atob('HOME_BASE64'),c=>c.charCodeAt(0)))
+const shim=`<script>
+let sample={state:'talk',cards:[{icon:'🌊'}]}
+addEventListener('message',e=>{if(e.source===parent&&e.data?.visual)sample=e.data.visual})
+window.fetch=async path=>({ok:path==='/visual',json:async()=>path==='/visual'?sample:{}})
+<\/script>`
+frame.onload=()=>frame.contentWindow.postMessage({visual:current},'*')
+function mount(){if(!frame.clientWidth||!frame.clientHeight)return requestAnimationFrame(mount);frame.srcdoc=original.replace("<script>",shim+"<script>")}
+requestAnimationFrame(mount)
+</script></html>

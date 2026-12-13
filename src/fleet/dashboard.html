@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThomOS · Device monitor</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08131e;color:#ebf7fe;font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1140px,92%);margin:auto;padding-bottom:64px}header,.flex{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #213345}b.brand{display:flex;align-items:center;gap:11px;font-size:21px;letter-spacing:-1px}
+.orb{width:32px;height:32px;border-radius:58% 42% 52% 48%;background:radial-gradient(ellipse at 27% 22%,white,#80f9de 8%,#118bad 36%,#0c3762 69%,#75e8e8);box-shadow:inset 1px 1px 4px #92fff8,0 0 15px #20eddf35}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.046em;font-weight:620}h2{font-size:21px;letter-spacing:-.6px}small,footer,.soft{color:#9eb6c9;font-size:13px}
+a{color:#88ddff;text-decoration:none}a:hover{text-decoration:underline}.title{margin:42px 0 22px}.label{font-size:12px;color:#9eb6c9;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.cards{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:14px;margin-bottom:30px}
+article,section{border-radius:21px;background:#0f2030;border:1px solid #223748}article{padding:21px;position:relative;overflow:hidden}article:first-child{background:linear-gradient(125deg,#113538,#102b37);border-color:#25605f}
+strong{font-size:43px;font-weight:590;display:block;letter-spacing:-1.5px;margin:6px 0}.good,article:first-child strong{color:#78ead0}.warn{color:#ffd390}.good:before,.warn:before,.dot:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:8px}
+article svg{position:absolute;right:16px;top:48px;width:78px;opacity:.68}section{overflow:hidden;margin-top:18px}.pad{padding:22px 24px}
+nav{background:#081622;border-radius:13px;padding:4px;display:flex;gap:3px}button{cursor:pointer;border:none;font:inherit;font-size:13px;color:#acc1d2;background:none;padding:7px 13px;border-radius:10px}
+button[aria-pressed=true]{background:#284159;color:white}button:hover{color:white}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:17px 16px;border-top:1px solid #21374a}th{font-weight:500;color:#9eb6c9;background:#0b1c2b;font-size:13px;padding-block:12px}
+td small{display:block;margin-top:3px}.version{color:#a4cbfc;background:#1a334b;border-radius:8px;padding:4px 9px;font-size:13px}
+footer{margin-top:21px}#note{padding:17px 24px;border-top:1px solid #203547}#versions{display:flex;gap:15px;flex-wrap:wrap}.build{display:flex;gap:9px;align-items:center}
+@media(max-width:840px){.cards{grid-template-columns:1fr 1fr}.title{margin-top:24px}article{padding:16px}article svg{display:none}strong{font-size:32px}.pad{padding:16px}th,td{padding:12px 16px}}
+
+#usage{padding:23px 24px}#usage select{color:#d9edf7;border:1px solid #345165;border-radius:10px;background:#10283b;font:inherit;font-size:13px;padding:8px}
+#usd{font-size:34px;margin:13px 0 4px;letter-spacing:-1px}
+#bar{height:11px;display:flex;gap:2px;border-radius:6px;overflow:hidden;background:#22394b;margin:16px 0}
+#spend{display:grid;grid-template-columns:repeat(3,1fr);column-gap:30px}
+#spend div{display:flex;align-items:center;gap:8px;font-size:14px;padding:10px 0}
+#spend i{width:9px;height:9px;border-radius:3px}#spend b{margin-left:auto}
+#usage details{margin-top:14px;line-height:1.6}#usage summary{cursor:pointer;color:#a4cbfc}
+#usage p{line-height:1.55}#usage a{color:#78ead0}#usage .flex{gap:9px}
+@media(max-width:820px){#spend{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){#spend{grid-template-columns:1fr}#usage{padding:16px}#usage select{max-width:100%}}
+.micline{display:grid;grid-template-columns:1.6fr 1.15fr 1fr 1fr 1fr;gap:14px;align-items:center;border-top:1px solid #26394c;padding:16px 24px;font-size:16px}
+.micline small{display:block;color:#a9bed1;font-size:13px;margin:4px 0}
+.micline b{color:#80e8d4;font-weight:560}
+#micnote{padding:0 24px 18px;line-height:1.5;font-size:13px}
+@media(max-width:780px){.micline{grid-template-columns:1fr 1fr}.micline>div:first-child{grid-column:1/-1}}
+</style>
+<main><header><b class="brand"><i class="orb"></i>ThomOS</b><span class="soft" id="sync" role="status">Connecting…</span></header>
+<div class="title flex"><h1>Device monitor</h1><a id="release" target="_blank" rel="noreferrer" href="https://github.com/hooperalex/thomos-updates/releases/latest">Latest release ↗</a></div>
+<div class="cards">
+<article><div class="label">Online</div><strong id="online">—</strong><svg viewBox="0 0 80 80" fill="none" stroke="#66ffe4"><circle cx="40" cy="40" r="37" opacity=".26"/><circle cx="40" cy="40" r="26" opacity=".5"/><circle cx="40" cy="40" r="14"/><circle cx="40" cy="40" r="4" fill="#66ffe4"/><path d="M40 40L64 12"/><circle cx="57" cy="20" r="3.5" fill="#66ffe4"/></svg><small>Last 3 minutes</small></article>
+<article><div class="label">Installations</div><strong id="count">—</strong><small>Reporting since v12</small></article>
+<article><div class="label">In a call</div><strong id="active">—</strong><small>At last check-in</small></article>
+<article><div class="label">Up to date</div><strong id="current">—</strong><small id="uptitle">Latest release</small></article></div>
+<section id="usage">
+<div class="flex"><h2>Estimated API spend</h2><div class="flex">
+<select id="who" aria-label="Cost by device"><option value="">All devices</option></select>
+<select id="period" aria-label="Cost period"><option value="all">Since v23</option><option value="day">Today · UTC</option></select></div></div>
+<div id="usd">—</div><p class="soft" id="coverage"></p>
+<div id="bar" aria-hidden="true"></div><div id="spend"></div>
+<details class="soft"><summary>How costs are estimated</summary>
+<p>USD at standard rates. Voice uses session seconds or elapsed time if no receipt arrives. Codex includes API-key work and checks. Signed-in ChatGPT usage is separate and excluded from API estimates. Background includes queued tasks and usage reported after hang-up. Reviews cover post-call analysis. Helpers include displays and visual questions. Search fees are shown separately.</p>
+<p>Figures use the latest cumulative report from each device, including offline devices. Today uses the device’s UTC day. Cross-midnight sessions settle on the day they finish. Images, root console tasks and lost usage events can make the estimate incomplete. Cache writes assume short retention. This monitor does not read your account balance. <a href="https://platform.openai.com/settings/organization/analytics/spend" target="_blank" rel="noreferrer">Compare with OpenAI billing ↗</a></p></details></section>
+<section><div class="pad flex"><h2>Devices</h2><nav><button aria-pressed="true">All</button><button>Online</button><button>Offline</button><button>Pending</button></nav></div>
+<div class="scroll"><table><thead><tr><th>Device</th><th>City</th><th>Status</th><th>Version</th><th>Activity</th><th>Wake mic</th><th>Codex</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
+<p class="soft" id="note"></p></section>
+<section><div class="pad flex"><h2>Microphone check</h2><span class="soft">Last minute per report · dBFS</span></div>
+<div id="microws"></div><p class="soft" id="micnote">Waiting for v26 audio levels.</p></section>
+<section class="pad flex"><h2>Installed versions</h2><div id="versions" class="soft"></div></section>
+<footer class="flex"><span>Private pilot · This Mac only</span><span>City uses the saved weather location. Devices report every minute. The monitor checks every 30 seconds.</span></footer></main>
+<script>
+const el=id=>document.getElementById(id)
+let data,filter='All'
+const ago=s=>s<60?s+'s ago':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago'
+const fees=['Realtime voice','Interactive Codex','Background tasks','Post-call reviews','Helpers','Search fees']
+const colors=['#69e1ce','#92bcff','#beabff','#f7bd82','#f18eae','#acd893']
+function money(n){return n>0&&n<10000?'<$0.01':'$'+(n/1e6).toFixed(2)}
+function cost(d){
+ const who=el('who'),day=el('period').value==='day',now=Math.floor(d.now/86400)
+ const ids=d.devices.map(x=>x.pilot+'-'+x.short)
+ if(who.dataset.ids!==ids.join(',')){
+   const old=who.value;who.replaceChildren(new Option('All devices',''))
+   d.devices.forEach((x,i)=>who.add(new Option(x.label+' · '+x.short,ids[i])))
+   who.value=ids.includes(old)?old:'';who.dataset.ids=ids.join(',')
+ }
+ const selected=d.devices.filter((x,i)=>!who.value||ids[i]===who.value)
+ const reports=selected.filter(x=>x.meter?.length===25&&(!day||x.meter[0]===now))
+ const nums=Array.from({length:12},(_,i)=>reports.reduce((n,x)=>n+x.meter[i+(day?1:13)],0))
+ const total=nums.slice(0,6).reduce((a,b)=>a+b,0)
+ const ok=reports.length>0
+ el('usd').textContent=ok?money(total)+' USD':'—'
+ el('coverage').textContent=ok?[
+  reports.length+' of '+selected.length+' devices reporting',
+  (nums[6]/60).toFixed(1)+' voice min',nums[7]+' images excluded',
+  'Reviews  '+nums[9]+' Nano / '+nums[10]+' Mini / '+nums[11]+' Astra',
+  nums[8]?nums[8]+' incomplete receipts':'',d.healthy?'':'Last known values'
+ ].filter(Boolean).join(' · '):day?'No usage report for today yet.':'Waiting for a v23 device report.'
+ const bar=el('bar'),list=el('spend');bar.replaceChildren();list.replaceChildren()
+ fees.forEach((name,i)=>{
+  const seg=document.createElement('span'),dot=document.createElement('i'),line=document.createElement('div'),value=document.createElement('b')
+  dot.style.background=seg.style.background=colors[i]
+  if(nums[i]){seg.style.flex=nums[i]+' 1 0';bar.append(seg)}
+  value.textContent=ok?money(nums[i]):'—';line.append(dot,name,value);list.append(line)
+ })
+}
+for(const name of ['period','who'])el(name).onchange=()=>{if(data)cost(data)}
+function microphones(d){
+ const box=el('microws')
+ box.replaceChildren()
+ for(const device of d.devices){
+  for(const mode of ['wake','call']){
+   const latest=device.recentMic?.[mode], speech=device.recentMic?.[mode+'Speech']
+   if(!latest)continue
+   const rows=[latest]
+   if(speech&&speech.at!==latest.at&&d.now-speech.at<900)rows.push(speech)
+   for(const rec of rows){
+    const [n,v,noise,raw,out,peak,clips]=rec.levels, voiced=v>=25
+    const row=document.createElement('div')
+    row.className='micline'
+    function pair(value,title){
+     const div=document.createElement('div'),b=document.createElement('b'),l=document.createElement('small')
+     b.textContent=value;l.textContent=title;div.append(b,l);row.append(div)
+    }
+    const delta=voiced&&noise>-96?raw-noise:null
+    pair(device.label+' · '+(mode==='wake'?'Wake':'Call'),(rec===latest?'':'Earlier speech · ')+ago(Math.max(0,d.now-rec.at))+' · '+(n/50).toFixed(1)+'s sampled')
+    pair(voiced?raw+' → '+out:peak===-96?'No signal':'Listening sample',voiced?'Speech in → out · '+(v/50).toFixed(1)+'s':'Too little speech to rate')
+    pair(noise===-96?'—':noise+' dBFS','Noise floor')
+    pair(delta===null?'—':delta+' dB','Speech above noise')
+    pair(clips?clips+' near limit':peak+' dBFS',clips?'20 ms frames · peak '+peak:'Peak · no clipping')
+    box.append(row)
+   }
+  }
+ }
+ el('micnote').textContent=box.children.length?'Levels are estimates. Speech uses the upper range of speech-like frames, noise uses quieter frames. Playback is excluded from both estimates. Other voices or media can register. No audio is sent to this dashboard.':'Waiting for v26 audio levels.'
+}
+function render(d){
+ microphones(d)
+ cost(d)
+ const devices=d.devices,online=devices.filter(x=>x.state==='Online')
+ const current=devices.filter(x=>x.version===d.latest)
+ el('sync').className=d.healthy?'good':'warn'
+ el('sync').textContent=(d.healthy?'Connected · ':'Refresh unavailable · ')+(d.sync?'Last sync '+new Date(d.sync*1000).toLocaleTimeString():'Waiting for GitHub')
+ el('online').textContent=d.valid?online.length:'—'
+ el('count').textContent=d.sync?devices.length:'—'
+ el('active').textContent=d.valid?online.filter(x=>x.activity==='voice').length:'—'
+ el('current').textContent=devices.length?current.length+' / '+devices.length:'—'
+ if(d.latest){el('uptitle').textContent='Latest release · v'+d.latest;el('release').textContent='View v'+d.latest+' release ↗'}
+ const rows=[...devices]
+ for(const [pilot,label] of Object.entries(d.pilots)){
+   if(!devices.some(x=>x.pilot===pilot))rows.push({label,state:'Pending',...d.prior[pilot]})
+ }
+ const tb=document.querySelector('tbody');tb.replaceChildren()
+ for(const x of rows.filter(r=>filter==='All'||filter===r.state||filter==='Pending'&&r.state==='Confirming')){
+   const row=tb.insertRow(),cell=(v,cls='')=>{const a=document.createElement('span');a.textContent=v;a.className=cls;row.insertCell().append(a);return a}
+   const name=cell(x.label);const sub=document.createElement('small');sub.textContent=x.short?'ID '+x.short:x.version?'Previous diagnostic':'Awaiting first install report';name.after(sub)
+   cell(x.city||(!x.short||x.version<13?'—':'Not set'),x.city?'':'soft')
+   cell(x.state,x.state==='Online'?'good':x.state==='Offline'?'dot soft':'warn')
+   cell(x.version?(x.short?'':'Last known ')+'v'+x.version:'—',x.version?'version':'soft')
+   cell(x.state==='Online'?({voice:'In a call',idle:'Idle',setup:'Setting up',error:'Voice error'})[x.activity]:'—')
+   cell(x.state==='Online'&&x.detector?({armed:'Listening',silent:'No signal',muted:'Muted',call:'In use',unavailable:'Check mic',starting:'Starting'})[x.detector]:'—',x.state==='Online'&&['silent','muted','unavailable'].includes(x.detector)?'warn':'')
+   cell(x.worker?({verified:'Verified',completed:'Task completed',rate:'Temporary rate limit',quota:'Usage limit or unspecified 429',benefit:'Codex blocked by credit benefit',billing:'Credits or spend limit',unchecked:'Not checked'})[x.worker]||x.worker:'—')
+   cell(x.seen?ago(Math.max(0,d.now-x.seen)):'—','soft')
+ }
+ if(!tb.children.length){let c=tb.insertRow().insertCell();c.colSpan=8;c.textContent='No devices in this view.'}
+ el('note').textContent=!d.valid?'Live status unavailable. Check the connection and GitHub sign-in on this Mac.':rows.some(x=>!x.short)?'Pending pilots are excluded from totals. Online status requires a fresh v12 check-in.':'Counts are per installation. Voice activity is sampled and short calls may not appear.'
+ let builds={}
+ devices.forEach(x=>builds[x.version]=(builds[x.version]||0)+1)
+ el('versions').textContent=Object.entries(builds).reverse().map(([v,n])=>'v'+v+' · '+n+(n===1?' device':' devices')).join('     /     ')||'Awaiting reports'
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{filter=b.textContent;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(data)render(data)})
+async function load(){try{const r=await fetch('/api');if(!r.ok)throw Error();data=await r.json();render(data)}catch{if(data){data.valid=data.healthy=false;data.devices.forEach(x=>x.state='Unknown');render(data)}el('sync').textContent='Monitor disconnected';el('sync').className='warn'}finally{setTimeout(load,10000)}}load()
+</script></html>

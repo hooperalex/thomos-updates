@@ -1,0 +1,41 @@
+#!/bin/bash
+cd "$HOME/project"
+exec >>"$XDG_RUNTIME_DIR/kiosk.log" 2>&1
+export XCURSOR_THEME=Adwaita XCURSOR_SIZE=48
+export WLR_RENDERER=pixman
+export WLR_NO_HARDWARE_CURSORS=1
+systemctl --user start pipewire-pulse.socket wireplumber.service
+if grep -q 'VirtIO SoundCard' /proc/asound/cards; then
+  for attempt in {1..30}; do
+    card=$(pactl list cards short | awk 'NR==1 {print $1}')
+    if [[ -n "$card" ]] && pactl set-card-profile "$card" pro-audio; then break; fi
+    sleep .3
+  done
+fi
+python3 -m http.server 8080 --bind 127.0.0.1 --directory site >/dev/null 2>&1 &
+site=$!
+(
+  trap 'kill "${child:-}" 2>/dev/null; exit' TERM INT
+  while true; do
+    /opt/voice/env/bin/python /opt/voice/agent.py &
+    child=$!
+    wait "$child"
+    sleep 2
+  done
+) &
+agent=$!
+node /opt/voice/indicator.js &
+indicator=$!
+trap 'kill "$indicator" "$site" "$agent" 2>/dev/null' EXIT
+until curl -sf http://127.0.0.1:8090/ >/dev/null; do
+  kill -0 "$agent" || exit 1
+  sleep .3
+done
+while kill -0 "$agent"; do
+  cage -s -- chromium --ozone-platform=wayland --kiosk --no-first-run \
+    --disable-session-crashed-bubble --disable-features=Translate \
+    --disable-gpu --no-default-browser-check --password-store=basic \
+    --user-data-dir="$HOME/.config/voice-browser" --remote-debugging-port=9222 \
+    http://127.0.0.1:8090/
+  sleep 2
+done

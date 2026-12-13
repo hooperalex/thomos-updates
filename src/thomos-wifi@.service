@@ -1,0 +1,17 @@
+[Unit]
+Description=ThomOS Wi-Fi request
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/bin/python3 -IB /opt/voice/wifi_bridge.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+UMask=0077
+RuntimeMaxSec=50
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+LimitCORE=0

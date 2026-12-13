@@ -1,0 +1,88 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;gap:2vmin;padding:clamp(10px,4vmin,54px);background:radial-gradient(ellipse at 100% 0,#153543 0,transparent 65%),#09131f;color:#ecfbff;font:500 clamp(11px,2.3vmin,26px)/1.3 Quicksand,sans-serif;overflow:hidden}
+header{display:flex;align-items:center;gap:1em;justify-content:space-between}
+h1{font:600 clamp(16px,4.3vmin,56px)/1.15 Quicksand,sans-serif;letter-spacing:-.03em;margin:0}
+h1,footer,small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+small{font-size:1em;max-width:38%;color:#93f3de;flex:none}
+main{position:relative;min-width:0;min-height:0}
+canvas{display:block}
+footer{color:#b2c6d5}
+footer[data-sample]{color:#ffd185}
+</style>
+<header><h1>Chart</h1><small></small></header>
+<main><canvas role="img"></canvas></main>
+<footer></footer>
+<script src="/chart.js"></script>
+<script>
+const colors=['#60e6ce','#83aaff','#ffb376','#ef98cf','#d3ec77','#baabff']
+const heading=document.querySelector('h1'),unit=document.querySelector('small'),source=document.querySelector('footer')
+const canvas=document.querySelector('canvas'),box=document.querySelector('main')
+let chart,version='',pending
+function clear(){
+  chart?.destroy()
+  chart=null
+  version=''
+  canvas.width=1
+  canvas.height=1
+  canvas.removeAttribute('aria-label')
+  heading.textContent=document.title='Chart closed'
+  unit.textContent=source.textContent=''
+}
+function render(data){
+  if(!data?.version){clear();return false}
+  const width=box.clientWidth,height=box.clientHeight
+  const key=[data.version,width,height,devicePixelRatio,document.hidden].join('/')
+  if(version===key&&chart)return true
+  heading.textContent=document.title=data.title
+  unit.textContent=data.unit
+  source.toggleAttribute('data-sample',!!data.example)
+  source.textContent=(data.example?'Example data · ':'')+'Source · '+data.source
+  canvas.setAttribute('aria-label',data.title+' in '+data.unit)
+  const kind=data.kind,ring=kind==='pie'||kind==='doughnut',line=kind==='area'||kind==='line'
+  const size=Math.max(10,Math.min(24,Math.min(width,height)*.045))
+  const font={family:'Quicksand, sans-serif',size,weight:550}
+  const interactive=!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  chart?.destroy()
+  canvas.width=width;canvas.height=height
+  canvas.style.width=width+'px';canvas.style.height=height+'px'
+  const sets=data.series.map((s,i)=>{
+    const color=colors[i]
+    const fill=canvas.getContext('2d').createLinearGradient(0,0,0,height)
+    fill.addColorStop(0,color+'98')
+    fill.addColorStop(1,color+'08')
+    return {label:s.name,data:kind==='scatter'?s.values.map((y,j)=>({x:s.x[j],y})):s.values,
+      backgroundColor:ring?data.labels.map((_,j)=>colors[j]||'hsl('+(j*137.508%360)+' 70% 69%)'):kind==='area'?fill:color,
+      borderColor:ring?'#09131f':color,borderWidth:line?3:ring?2:0,borderRadius:kind==='bar'?5:ring?3:0,
+      fill:kind==='area',pointRadius:kind==='scatter'?4:s.values.length>40?0:3,pointHoverRadius:5,
+      cubicInterpolationMode:'monotone',maxBarThickness:72}
+  })
+  const axis={ticks:{color:'#b8cbda',font,maxRotation:0,autoSkip:true},grid:{color:'#b0d1e01a'},border:{display:false}}
+  chart=new Chart(canvas,{
+    type:line?'line':kind,data:{labels:data.labels,datasets:sets},
+    options:{responsive:false,maintainAspectRatio:false,animation:interactive?{duration:540,easing:'easeOutCubic'}:false,
+      plugins:{
+        legend:{display:ring||sets.length>1,position:'bottom',labels:{color:'#edf9ff',font,usePointStyle:true,pointStyle:'circle',boxWidth:size*.65,boxHeight:size*.65,padding:size}},
+        tooltip:{callbacks:{label:ctx=>ctx.dataset.label+' · '+ctx.formattedValue+' '+data.unit}}
+      },
+      scales:ring?{}:{x:{...axis,grid:{display:false}},y:{...axis,beginAtZero:kind==='bar'||kind==='area'}}
+    }
+  })
+  if(!interactive)chart.update('none')
+  version=key
+  return true
+}
+const chartId=new URLSearchParams(location.search).get('chart')
+const endpoint=chartId?'/chart-data/'+encodeURIComponent(chartId):'/chart-data'
+window.renderCurrent=()=>{
+  if(!pending)pending=fetch(endpoint,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(render).catch(()=>{clear();return false}).finally(()=>{pending=null})
+  return pending
+}
+window.addEventListener('resize',window.renderCurrent)
+document.addEventListener('visibilitychange',window.renderCurrent)
+setInterval(window.renderCurrent,1200)
+window.renderCurrent()
+</script></html>

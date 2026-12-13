@@ -1,0 +1,326 @@
+#!/usr/bin/node
+const {chromium}=require('/opt/voice/playwright')
+const readline=require('node:readline')
+const secrets='input[type=password],input[autocomplete="current-password"],input[autocomplete="new-password"],input[autocomplete="one-time-code"],input[autocomplete^="cc-"]'
+function address(raw){
+  const url=new URL(raw)
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('Use an HTTP(S) URL')
+  return url.href
+}
+async function identify(context,page){
+  const session=await context.newCDPSession(page)
+  const {targetInfo}=await session.send('Target.getTargetInfo')
+  await session.detach()
+  return targetInfo.targetId
+}
+async function vaultEntry(page,mode){
+  const url=page.url()
+  const {origin,protocol}=new URL(address(url))
+  if(protocol!=='https:'||!await page.evaluate(()=>!document.hidden))throw Error()
+  let pwd,user
+  if(mode==='vault_fill'){
+    const fields=page.locator('input[type=password]:visible:enabled')
+    if(await fields.count()!==1)throw Error()
+    pwd=await fields.elementHandle()
+    const users=page.locator(':is(input[type=email],input[autocomplete=username],input[autocomplete=email],input[name*=email i],input[name*=user i]):not([type=password]):visible:enabled')
+    if(await users.count()>1)throw Error()
+    if(await users.count())user=await users.elementHandle()
+  }
+  console.log(JSON.stringify({origin}))
+  if(!pwd)return
+  for await(const line of readline.createInterface({input:process.stdin})){
+    const [expected,name,password]=JSON.parse(line)
+    if(expected!==origin||typeof name!=='string'||typeof password!=='string')throw Error()
+    await pwd.evaluate((el,{url,user,name,password})=>{
+      const ready=f=>f.isConnected&&!f.disabled&&!f.readOnly&&f.getClientRects().length
+      const check=()=>location.href===url&&!document.hidden&&ready(el)&&el.type==='password'&&el.autocomplete!=='new-password'&&(!el.form||new URL(el.form.action).origin===location.origin)
+      const set=(field,value)=>{
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,value)
+        field.dispatchEvent(new Event('input',{bubbles:true}))
+        field.dispatchEvent(new Event('change',{bubbles:true}))
+      }
+      if(!check())throw Error()
+      if(user){
+        if(!ready(user)||user.form!==el.form||!['text','email'].includes(user.type))throw Error()
+        set(user,name)
+      }
+      if(!check())throw Error()
+      set(el,password)
+      if(el.value!==password)throw Error()
+    },{url,user,name,password})
+    console.log('entered')
+    return
+  }
+}
+async function privateEntry(page,kind){
+  const url=page.url()
+  if(!url.startsWith('https://')&&!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url))throw Error('Use a secure page')
+  const selector=kind==='password'?'input[type=password]':'input[type=email],input[autocomplete=username],input[autocomplete=email],input[name*=email i]'
+  let fields=page.locator(':is('+selector+'):visible:enabled')
+  if(await fields.count()>1)fields=page.locator(':is('+selector+'):focus')
+  if(await fields.count()!==1)throw Error('Focus a single matching field first')
+  const field=await fields.elementHandle()
+  await field.focus()
+  console.log(JSON.stringify({ready:true,host:new URL(url).hostname}))
+  for await(const line of readline.createInterface({input:process.stdin})){
+    const value=JSON.parse(line)
+    if(typeof value!=='string'||!value)return
+    if(!await field.evaluate((el,{url,kind})=>el.isConnected&&location.href===url&&document.visibilityState==='visible'&&document.activeElement===el&&(kind!=='password'||el.type==='password'),{url,kind}))throw Error('Page or field changed')
+    await field.fill(value)
+    console.log('entered')
+    return
+  }
+}
+async function focusView(page,action,value){
+  if(action==='highlight'||action==='mark'){
+    const match=action==='highlight'?page.getByText(value,{exact:false}):page.locator(value)
+    const target=match.filter({visible:true}).first()
+    await target.waitFor({state:'visible',timeout:3500})
+    await target.evaluate(el=>{
+      window.__jarvisClear?.()
+      el.scrollIntoView({block:'center',inline:'center',behavior:'instant'})
+      const box=document.createElement('div')
+      box.id='jarvis-focus-ring'
+      box.style.cssText='position:fixed;box-sizing:border-box;z-index:2147483646;pointer-events:none;border:4px solid #ffbe23;box-shadow:0 0 0 2px #4b2a04,0 0 0 8px #ffdb5d55;background:#ffdf431e;border-radius:10px'
+      document.documentElement.append(box)
+      function position(){
+        if(!el.isConnected){window.__jarvisClear();return}
+        const r=el.getBoundingClientRect()
+        Object.assign(box.style,{left:(r.left-6)+'px',top:(r.top-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px'})
+      }
+      const observer=new ResizeObserver(position)
+      observer.observe(el)
+      window.addEventListener('scroll',position,true)
+      window.addEventListener('resize',position)
+      window.__jarvisClear=()=>{
+        box.remove()
+        observer.disconnect()
+        window.removeEventListener('scroll',position,true)
+        window.removeEventListener('resize',position)
+        delete window.__jarvisClear
+      }
+      position()
+      box.animate([{opacity:.3},{opacity:1}],{duration:350})
+    })
+    return
+  }
+  await page.evaluate(({action,value})=>{
+    if(action==='clear'||action==='reset')window.__jarvisClear?.()
+    if(action==='clear')return
+    const body=document.body
+    if(action==='reset'||action==='fit'){
+      body.style.zoom=window.__thomosFit?.original??window.__jarvisZoom??body.style.zoom
+      delete window.__jarvisZoom
+      window.__thomosFit={body,original:body.style.zoom,next:0}
+      const root=document.documentElement
+      for(let i=0;i<3&&root.clientWidth&&root.scrollWidth>root.clientWidth+3;i++){
+        body.style.zoom=String(Math.max(.35,(parseFloat(getComputedStyle(body).zoom)||1)*(root.clientWidth-2)/root.scrollWidth))
+      }
+      return
+    }
+    const current=parseFloat(getComputedStyle(body).zoom)||1
+    const next=value==='in'?current*1.25:value==='out'?current/1.25:parseFloat(value)/100
+    if(!Number.isFinite(next)||next<.5||next>4)throw Error('Choose 50 to 400 percent')
+    window.__jarvisZoom??=window.__thomosFit?.original??body.style.zoom
+    body.style.zoom=String(next)
+    window.dispatchEvent(new Event('resize'))
+  },{action,value})
+}
+
+const home='http://127.0.0.1:8090/'
+async function goHome(context){
+  let tab=context.pages().find(p=>p.url()===home)
+  if(!tab){
+    tab=await context.newPage()
+    await tab.goto(home,{waitUntil:'domcontentloaded',timeout:4000})
+  }
+  await tab.bringToFront()
+  await tab.waitForFunction(()=>!document.hidden,undefined,{timeout:2500})
+}
+async function scrollPage(page,amount){
+  return page.evaluate(async amount=>{
+    const root=document.scrollingElement
+    const nodes=new Set()
+    for(const x of [.5,.35,.65]){
+      let el=document.elementFromPoint(innerWidth*x,innerHeight*.5)
+      while(el){
+        if(el.clientHeight>innerHeight*.2&&el.scrollHeight>el.clientHeight+2&&/auto|scroll/.test(getComputedStyle(el).overflowY))nodes.add(el)
+        el=el.parentElement
+      }
+    }
+    nodes.add(root)
+    for(const el of nodes){
+      const before=el.scrollTop
+      const delta=amount==='down'?el.clientHeight*.72:amount==='up'?-el.clientHeight*.72:Number(amount)
+      if(!Number.isFinite(delta)||!delta)throw Error('Use up, down or pixels')
+      el.scrollBy({top:delta,behavior:'instant'})
+      await new Promise(resolve=>setTimeout(resolve,180))
+      const moved=Math.round(el.scrollTop-before)
+      if(moved*Math.sign(delta)>0)return {moved,position:Math.round(el.scrollTop)}
+    }
+    return {moved:0}
+  },amount)
+}
+function digest(){
+  if(document.querySelector('input[type=password],input[autocomplete*=cc-],input[autocomplete=one-time-code]'))return {private:true}
+  const area=document.querySelector('main,[role=main]')||document.body
+  const clean=el=>el?.innerText?.replace(/\s+/g,' ').trim().slice(0,320)
+  const headlines=[]
+  for(const el of area.querySelectorAll('h1,h2,h3,[role=heading]')){
+    const title=clean(el)
+    if(!title||!el.getClientRects().length||headlines.some(h=>h.title===title))continue
+    const link=el.closest('a')||el.querySelector('a')||el.closest('article')?.querySelector('a')
+    const href=link?.href
+    headlines.push({title,href:/^https?:/.test(href)?href.split(/[?#]/)[0]:undefined})
+    if(headlines.length===12)break
+  }
+  const paragraphs=[...area.querySelectorAll('p')].filter(p=>p.getClientRects().length&&!p.isContentEditable&&!p.closest('form')).map(clean).filter(s=>s?.length>45).slice(0,10)
+  return {site:location.hostname,title:document.title.slice(0,120),headlines,paragraphs}
+}
+async function picture(page,term){
+  const image=await page.evaluateHandle(term=>{
+    const list=[...document.querySelectorAll('main img,article img,[role=main] img')]
+    return list.find(img=>img.width>=180&&img.height>=95&&(!term||(img.alt+' '+(img.closest('article,figure')?.innerText||'')).toLowerCase().includes(term.toLowerCase())))||null
+  },term)
+  return showImage(page,image)
+}
+async function showImage(page,image){
+  if(!image.asElement())throw Error('No matching story image')
+  await image.evaluate(img=>img.scrollIntoView({block:'center',behavior:'instant'}))
+  await page.waitForFunction(img=>img.isConnected&&img.complete&&img.naturalWidth>0&&img.getBoundingClientRect().top<innerHeight&&img.getBoundingClientRect().bottom>0,image,{timeout:3000})
+  return image.evaluate(img=>({shown:true,alt:img.alt.slice(0,140)}))
+}
+async function newsDetail(page,data,article){
+  if(data.private)return data
+  const story=await page.evaluateHandle(article=>{
+    if(document.querySelector('input[type=password],input[autocomplete*=cc-],input[autocomplete=one-time-code]'))return null
+    const area=document.querySelector('main,[role=main]')||document.body
+    const visible=el=>el.getClientRects().length&&!el.closest('nav,aside,form,[contenteditable],[aria-hidden=true]')
+    const text=el=>el.innerText.replace(/\s+/g,' ').trim().slice(0,320)
+    const headings=[...area.querySelectorAll('h1,h2,h3,[role=heading]')].filter(visible)
+    const link=h=>h.closest('a[href]')||h.querySelector('a[href]')||h.closest('article')?.querySelector('a[href]')
+    const heading=article?headings.find(h=>h.matches('h1'))||headings[0]:
+      headings.find(h=>text(h).length>28&&link(h)?.origin===location.origin&&link(h).href!==location.href)
+    if(!heading)return {title:'',excerpt:'',image:null}
+    // Scope to one story. Do not use a hero ad, a neighbour's picture or unrelated introductory copy.
+    let region=heading.closest('article,[role=article]')||(article?area:null)
+    if(!region){
+      for(let p=heading.parentElement;p&&p!==area&&area.contains(p);p=p.parentElement){
+        if(p.querySelectorAll('h1,h2,h3,[role=heading]').length!==1)break
+        if(p.querySelector('img,p'))region=p
+      }
+    }
+    const matches=el=>visible(el)&&(!el.closest('article,[role=article]')||el.closest('article,[role=article]')===region)
+    const para=region&&[...region.querySelectorAll('p')].find(p=>matches(p)&&text(p).length>35)
+    const image=region&&[...region.querySelectorAll('img')].find(img=>matches(img)&&img.width>=180&&img.height>=95)
+    return {title:text(heading),excerpt:para?text(para):'',image:image||null}
+  },article)
+  try{
+    const detail=await story.evaluate(s=>s&&({leadTitle:s.title,leadExcerpt:s.excerpt}))
+    if(!detail)return {private:true}
+    const image=await story.getProperty('image')
+    const result=image.asElement()?await showImage(page,image).catch(()=>null):null
+    return {...data,...detail,shown:!!result,pictureAlt:result?.alt||''}
+  }finally{await story.dispose()}
+}
+async function main(){
+  if(process.env.VOICE_SESSION&&require('node:fs').existsSync(process.env.VOICE_SESSION+'/detached'))
+    throw Error('Call ended. Leave the live browser at home.')
+  const args=process.argv.slice(2)
+  const browser=await chromium.connectOverCDP('http://127.0.0.1:9222',{noDefaults:true})
+  try{
+    const context=browser.contexts()[0]
+    if(args[0]==='home')return await goHome(context)
+    const pages=context.pages()
+    const active=(await Promise.all(pages.map(p=>p.evaluate(()=>document.visibilityState==='visible').catch(()=>false)))).indexOf(true)
+    let page=pages[active]
+    if(args[0]==='--tab'){
+      args.shift()
+      const id=args.shift()
+      const ids=await Promise.all(pages.map(p=>identify(context,p)))
+      page=pages[ids.indexOf(id)]
+    }
+    const [action,...values]=args
+    if(action==='tabs'){
+      for(const p of pages)console.log(await identify(context,p),p===pages[active]?'visible':'background',new URL(p.url()).hostname,await p.title())
+      return
+    }
+    if(action==='background'){
+      const session=await browser.newBrowserCDPSession()
+      const {targetId}=await session.send('Target.createTarget',{url:address(values[0]),background:true})
+      console.log(targetId)
+      return
+    }
+    if(action==='show' && values[0] && address(values[0])===home)return await goHome(context)
+    if(action==='show' && page?.url()===home && !process.argv.includes('--tab')){
+      const target=address(values[0]||'http://127.0.0.1:8080/')
+      const existing=pages.find(p=>p.url()===target)
+      if(existing)return await existing.bringToFront()
+      page=await context.newPage()
+    }
+    if(!page)throw Error('No matching page')
+    page.setDefaultTimeout(8000)
+    if(['news','lead'].includes(action)){
+      const abc='https://www.abc.net.au/news'
+      if(action==='news'&&!/^https:\/\/www\.abc\.net\.au\/news\/?$/.test(page.url())){
+        if(page.url()===home)page=await context.newPage()
+        await page.goto(abc,{waitUntil:'domcontentloaded',timeout:6500})
+      }
+      let data=await page.evaluate(digest)
+      if(data.private)throw Error('Private page')
+      if(action==='lead'){
+        const story=data.headlines.find(h=>h.title.length>28&&h.href&&new URL(h.href).origin===new URL(page.url()).origin&&h.href!==page.url())
+        if(!story)throw Error('No lead story')
+        await page.goto(story.href,{waitUntil:'domcontentloaded',timeout:6500})
+        data=await page.evaluate(digest)
+      }
+      return console.log(JSON.stringify(await newsDetail(page,data,action==='lead')))
+    }
+    if(action==='digest')return console.log(JSON.stringify(await page.evaluate(digest)))
+    if(action==='picture')return console.log(JSON.stringify(await picture(page,values.join(' '))))
+    if(action==='preview'){
+      const url=page.url()
+      if(!url.startsWith('http://127.0.0.1:8080/') || await page.locator(secrets).count())throw Error('No public local preview')
+      const image=await page.screenshot({type:'jpeg',quality:72,scale:'css',
+        mask:page.frames().map(f=>f.locator('input,textarea,[contenteditable],iframe,video'))})
+      if(page.url()!==url || !await page.evaluate(()=>!document.hidden))throw Error('Preview changed')
+      process.stdout.write(image)
+      return
+    }
+    if(action==='vault')return await vaultEntry(page,values[0])
+    if(action==='entry')return await privateEntry(page,values[0])
+    if(['mark','highlight','zoom','fit','reset','clear'].includes(action)){
+      await focusView(page,action,values[0])
+      console.log(await page.evaluate(()=>JSON.stringify({zoom:Math.round((parseFloat(getComputedStyle(document.body).zoom)||1)*100),fits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+3})))
+      return
+    }
+    if(action==='switch'){
+      const session=await browser.newBrowserCDPSession()
+      await session.send('Target.activateTarget',{targetId:await identify(context,page)})
+      await page.waitForFunction(()=>!document.hidden,undefined,{polling:100,timeout:3500})
+    }
+    else if(action==='show')await page.goto(address(values[0]||'http://127.0.0.1:8080/'),{waitUntil:'domcontentloaded',timeout:20000})
+    else if(action==='click')await page.locator(values[0]).click()
+    else if(action==='dblclick')await page.locator(values[0]).dblclick()
+    else if(action==='fill'){
+      const field=page.locator(values[0])
+      if(await field.evaluate((el,s)=>el.matches(s),secrets))throw Error('Use local dictation for private fields')
+      await field.fill(values[1])
+    }else if(action==='scroll')return console.log(JSON.stringify(await scrollPage(page,values[0])))
+    else if(action==='back')await page.goBack()
+    else if(action==='reload')await page.reload()
+    else if(action==='shot'){
+      await page.screenshot({path:'screen.png',mask:page.frames().map(f=>f.locator('input,textarea,[contenteditable=true]'))})
+      console.log('Saved screen.png with form fields masked')
+      return
+    }else if(action==='url'){console.log(page.url());return}
+    else if(action!=='read')throw Error('Unknown action')
+    const url=new URL(page.url())
+    console.log(url.origin+url.pathname,await page.title())
+    if(await page.locator(secrets).count()){
+      console.log(await page.locator('input,button,a').evaluateAll(els=>els.slice(0,60).map(e=>[e.tagName,e.type,e.name,e.placeholder,e.getAttribute('aria-label'),e.innerText].filter(Boolean).join(' '))))
+    }else console.log((await page.locator('body').ariaSnapshot()).slice(0,6000))
+  }finally{await browser.close()}
+}
+module.exports={goHome,scrollPage,digest,picture,newsDetail}
+if(require.main===module)main().catch(error=>{console.error(process.argv.includes('vault')||process.argv[2]==='entry'?'Entry cancelled':error.message);process.exitCode=1})

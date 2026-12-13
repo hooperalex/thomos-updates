@@ -1,0 +1,7 @@
+[Unit]
+Description=Switch to the physical setup console
+Wants=jarvis-console.service
+After=jarvis-console.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/chvt 2

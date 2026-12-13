@@ -1,0 +1,21 @@
+[Unit]
+Description=Optional preferences on the same live USB
+ConditionKernelCommandLine=boot=live
+ConditionKernelCommandLine=jarvis.settings
+ConditionPathIsMountPoint=/run/live/medium
+After=local-fs.target
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -EsB /opt/voice/live-settings.py load
+ExecStop=/usr/bin/python3 -EsB /opt/voice/live-settings.py save
+RuntimeDirectory=live-settings
+RuntimeDirectoryMode=0700
+PrivateMounts=yes
+UMask=0077
+TimeoutSec=45s
+
+[Install]
+WantedBy=multi-user.target

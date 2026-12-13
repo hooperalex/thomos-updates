@@ -1,0 +1,11 @@
+[Unit]
+Description=ThomOS hardware volume keys and recovery
+After=systemd-user-sessions.service
+[Service]
+ExecStart=/usr/bin/python3 -IB /opt/voice/hotkeys.py
+Restart=on-failure
+RestartSec=3
+PrivateTmp=yes
+ProtectSystem=strict
+[Install]
+WantedBy=multi-user.target

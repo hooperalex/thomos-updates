@@ -1,0 +1,28 @@
+#!/bin/bash
+# Work only with regular output files in a dedicated Debian builder.
+set -euo pipefail
+cd /srv
+test -s root/tmp/boot/BOOTX64.EFI
+test ! -e Jarvis.img
+test ! -e filesystem.squashfs
+for dir in tmp/jarvis-build mnt/lima-rosetta proc sys dev/pts dev; do
+ if mountpoint -q "root/$dir"; then umount "root/$dir"; fi
+done
+if findmnt -rn -o TARGET | grep -q '^/srv/root/'; then echo 'Unexpected nested mounts'; exit 1; fi
+mksquashfs root filesystem.squashfs -noappend -comp zstd -Xcompression-level 5 -b 512K -processors 3 -no-progress -no-exports -e tmp/boot tmp/jarvis-build var/cache/apt var/lib/apt/lists var/log/journal root/.cache root/.ssh root/.codex home/voice/.cache
+size=$(du -cm filesystem.squashfs root/tmp/boot/* | tail -1 | cut -f1)
+mb=$((size+64))
+truncate -s "$((mb+36))M" Jarvis.img
+sgdisk -n "1:2048:+${mb}M" -t 1:ef00 -c 1:JARVISLIVE -n 2:0:+32M -t 2:0700 -c 2:JARVIS_PREF Jarvis.img
+sgdisk -v Jarvis.img
+vol=Jarvis.img@@1048576
+mkfs.vfat --offset=2048 -F32 -n JARVISLIVE Jarvis.img "$((mb*1024))"
+mkfs.vfat --offset="$(((mb+1)*2048))" -F16 -n JARVIS_PREF Jarvis.img 32768
+mcopy -i "$vol" root/opt/voice/boot.png ::/
+mmd -i "$vol" ::/EFI ::/EFI/BOOT ::/live
+mcopy -i "$vol" root/tmp/boot/BOOTX64.EFI ::/EFI/BOOT/
+mcopy -i "$vol" root/tmp/boot/vmlinuz root/tmp/boot/initrd.img filesystem.squashfs ::/live/
+mdir -i "$vol" ::/live/
+mdir -i "$vol" ::/EFI/BOOT/
+mcopy -i "$vol" ::/live/filesystem.squashfs - | cmp - filesystem.squashfs
+sha256sum Jarvis.img

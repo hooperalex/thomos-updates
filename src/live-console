@@ -1,0 +1,49 @@
+#!/bin/bash
+# Local physical maintenance on tty2 only. No shell and no automatic disk writes.
+set -u
+[[ $(tty) == /dev/tty2 ]] || exit 1
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+trap 'stty echo; exit 0' INT TERM
+while true; do
+  clear
+  printf '%s\n' 'ThomOS    Recovery and installation' '' \
+    '  F6 / F7   Volume down / up     F8   Recovery' \
+    '  1   Wi-Fi or Ethernet' '  2   Check display, sound and connection' \
+    '  3   Test chime and wake word locally' '  4   Enter a temporary API key' \
+    '  5   Mute and remove key' '  6   Return to ThomOS' '  7   Power off' '  R   Reboot' \
+    '  A   Restart audio and voice' '  H   Hardware and Wi-Fi report' '  N   Restart Wi-Fi' '  E   Find Wi-Fi firmware over Ethernet' \
+    '  K   Repair installed ThomOS and enable updates' \
+    '' '  I   Install on an empty ext4 partition' '  W   Whole disk installation (erases selected disk)' '  D   Review default boot choice' ''
+  read -r -p 'Select an option  ' action || exit 1
+  case "${action^^}" in
+    1) nmcli radio wifi on; TERM=linux nmtui-connect ;;
+    2) /opt/voice/pilot-install check ;;
+    3) /opt/voice/pilot-install exercise ;;
+    4) /opt/voice/pilot-install arm && chvt 1 ;;
+    5) /opt/voice/pilot-install mute ;;
+    6) chvt 1; continue ;;
+    7) systemctl poweroff; exit ;;
+    R) systemctl reboot ;;
+    H) issue=/run/user/$(id -u voice)/last-voice-issue
+       if [[ -f $issue && ! -L $issue ]]; then echo "Last voice issue"; runuser -u voice -- head -c 110 "$issue"; echo; fi
+       python3 -I /opt/voice/wifi_drivers.py --details; lspci -nnk |grep -A3 -Ei "network|wireless|audio"; lsusb; rfkill; nmcli device status
+       journalctl -kb --no-pager |grep -Ei "firmware.*(failed|missing)|iwlwifi.*error" |tail -6
+       free -h; cat /proc/pressure/{cpu,memory,io} ;;
+    N) systemctl restart thomos-wlan.service; rfkill unblock wifi; systemctl restart NetworkManager; nmcli radio wifi on; nmcli device wifi rescan ;;
+    A) uid=$(id -u voice)
+       runuser -u voice -- env XDG_RUNTIME_DIR=/run/user/$uid systemctl --user restart pipewire pipewire-pulse wireplumber
+       if runuser -u voice -- env XDG_RUNTIME_DIR=/run/user/$uid systemctl --user is-active --quiet thomos-agent; then
+         runuser -u voice -- env XDG_RUNTIME_DIR=/run/user/$uid systemctl --user restart thomos-agent
+       else
+         pkill -u voice -f '^/opt/voice/env/bin/python /opt/voice/agent[.]py$' || true
+       fi
+       echo 'Audio reset requested. Press 6 at the menu to return.' ;;
+    K) python3 -I /opt/voice/internal-install.py --repair ;;
+    E) python3 -I /opt/voice/wifi_drivers.py ;;
+    W) python3 -I /opt/voice/internal-install.py --whole ;;
+    I) python3 -I /opt/voice/internal-install.py --alongside ;;
+    D) python3 -I /opt/voice/internal-install.py --make-default ;;
+    *) continue ;;
+  esac
+  read -r -p 'Press Enter to return  '
+done

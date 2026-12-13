@@ -1,0 +1,83 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+export LIMA_HOME=/Volumes/VoiceLab/lima
+bundle="${VOICE_DISK:-/Volumes/Untitled/VoiceLab.sparsebundle}"
+base=$(cd "$(dirname "$0")" && pwd)
+guest() { limactl shell --workdir / voice "$@"; }
+mount_lab() {
+  if ! mount | grep -q ' on /Volumes/VoiceLab '; then
+    hdiutil attach "$bundle" -nobrowse
+  fi
+  test -d /Volumes/VoiceLab
+}
+boot() {
+  mount_lab
+  if [[ ! -d "$LIMA_HOME/voice" ]]; then
+    echo "No installed lab. Run $0 build first."
+    exit 1
+  fi
+  limactl start -y voice
+}
+deploy() {
+  COPYFILE_DISABLE=1 tar -C "$base" --no-xattrs -cf - thomos-wifi.socket thomos-wifi@.service kiosk home.html screen agent.py wake.py companion.py dictation.py indicator.js focus.py board.py board.html board-cards.md events.py lab.py faces.py onboarding.py setup.html boot.html cities.gz boot.png wifi_bridge.py brands.py brands.gz artwork.py vault.py test_key.py stock.py slides.py windows.py panel_browser.py online_icons.py records.py widgets.py word_shapes.py shape_dictionary.py layout_memory.py forms.py media.py charts.py chart.html journal.py release.py assets backdrops install.sh wifi-setup 90-voice-vm.conf |
+    guest sudo bash -c 'set -e; mkdir -p /opt/voice/src; cd /opt/voice/src; tar xf -; bash install.sh'
+}
+case "${1:-start}" in
+  build)
+    mount_lab
+    if [[ -d "$LIMA_HOME/voice" ]]; then boot
+    else limactl start -y --name=voice "$base/voice.yaml"; fi
+    guest sudo bash -s < "$base/packages.sh"
+    guest sudo bash -s < "$base/wake-install.sh"
+    guest sudo bash -s < "$base/face-install.sh"
+    guest sudo bash -s < "$base/dictation-install.sh"
+    guest sudo bash -s < "$base/embedding-install.sh"
+    deploy ;;
+  update) boot; deploy ;;
+  boot) boot ;;
+  start)
+    boot
+    state=$(guest sudo -H -u voice python3 /opt/voice/test_key.py restore)
+    case "$state" in
+      ready) ;;
+      rejected|missing)
+        echo "Finish setup in ThomOS."
+        exit 0 ;;
+      *) echo "Could not check the guest key." >&2; exit 1 ;;
+    esac
+    guest bash -c 'for i in $(seq 1 40); do
+      state=$(curl -fsS http://127.0.0.1:8090/status 2>/dev/null || true)
+      if curl -fsS http://127.0.0.1:8090/visual 2>/dev/null | grep -Eq "wifi|profile|\"setup\": \"key"; then echo "Finish setup in ThomOS."; exit 0; fi
+      if [ "$state" = sleep ]; then echo "Ready. Use the wake phrase on screen."; exit 0; fi
+      sleep 1
+    done; echo "Voice failed to start: $state"; exit 1' ;;
+  transcripts)
+    case "${2:-}" in
+      on) guest sudo -u voice bash -c 'umask 077; mkdir -p ~/.jarvis-history; rm -f ~/.jarvis-history/transcripts-off; touch ~/.jarvis-history/transcripts' ;;
+      off) guest sudo -u voice bash -c 'umask 077; mkdir -p ~/.jarvis-history; touch ~/.jarvis-history/transcripts-off; rm -f ~/.jarvis-history/transcripts' ;;
+      *) echo "Use transcripts on | off"; exit 2 ;;
+    esac ;;
+  history)
+    guest sudo -u voice python3 - <<'PYTHON'
+from pathlib import Path
+import sqlite3,datetime
+path=Path.home()/".jarvis-history/events.sqlite"
+if not path.exists():
+    print("No recent events.")
+else:
+    db=sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)
+    prev=None
+    for stamp,kind,detail in db.execute("SELECT at,kind,detail FROM events ORDER BY rowid"):
+        if prev!=kind or kind not in ("user","assistant"):
+            print("\n",datetime.datetime.fromtimestamp(stamp),kind,end=" ")
+        print("".join(c for c in detail if c.isprintable()),end="")
+        prev=kind
+    print()
+PYTHON
+    ;;
+  mute) guest sudo -H -u voice python3 /opt/voice/test_key.py mute ;;
+  status) guest curl -fsS http://127.0.0.1:8090/status; echo ;;
+  stop) limactl stop voice; hdiutil detach /Volumes/VoiceLab ;;
+  *) echo "Use build | update | boot | start | mute | status | history | transcripts on/off | stop"; exit 2 ;;
+esac

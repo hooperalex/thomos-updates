@@ -1,0 +1,16 @@
+[Unit]
+Description=ThomOS live USB startup choices
+ConditionKernelCommandLine=boot=live
+After=systemd-user-sessions.service
+Before=getty@tty1.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/voice/thomos-start
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TimeoutStartSec=infinity
+[Install]
+WantedBy=multi-user.target

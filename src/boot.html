@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThomOS</title>
+<style>
+html,body{height:100%;margin:0;background:#040b1c;cursor:none}
+body{display:grid;place-items:center;overflow:hidden}
+canvas{width:min(100vw,133.3333vh);aspect-ratio:4/3;image-rendering:pixelated}
+</style>
+<canvas width="256" height="192" role="img" aria-label="ThomOS is starting"></canvas>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),art=new Image()
+ctx.imageSmoothingEnabled=false
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+ const t=performance.now()/1000
+ ctx.drawImage(art,0,0,256,192)
+ if(still)return
+ const rise=Math.round(1.5-1.5*Math.cos(t*3))
+ ctx.fillStyle='#040b1c'
+ ctx.fillRect(104,55,48,32)
+ ctx.drawImage(art,416,220,192,128,104,55-rise,48,32+rise)
+ for(const [x,y,i] of [[48,65,0],[185,42,2],[169,73,4],[217,141,1],[85,35,3]]){
+   ctx.globalAlpha=.32*(1+Math.sin(t*3+i))
+   ctx.fillRect(x-3,y-4,7,9)
+ }
+ ctx.globalAlpha=1
+ const front=Math.floor(t*8)%20
+ for(let i=0;i<12;i++){
+   const age=front-i
+   ctx.fillStyle=age>=0&&age<4?'#58f7d4':age>=4&&age<7?'#208a98':'#183751'
+   ctx.fillRect(98+i*5,133,4,3)
+ }
+ setTimeout(draw,80)
+}
+art.onload=draw
+art.src='/boot.png'
+async function poll(){
+ try{
+  const res=await fetch('/visual',{cache:'no-store',signal:AbortSignal.timeout(1800)})
+  if(res.ok){
+   const data=await res.json()
+   if(data.setup!=='boot'){location.replace('/');return}
+  }
+ }catch{}
+ setTimeout(poll,250)
+}
+poll()
+</script>
+</html>

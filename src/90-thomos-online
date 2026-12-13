@@ -1,0 +1,4 @@
+#!/bin/sh
+case "$2" in
+  up|connectivity-change) systemctl --no-block start thomos-updates.service ;;
+esac

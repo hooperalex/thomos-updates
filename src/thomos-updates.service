@@ -1,0 +1,10 @@
+[Unit]
+Description=ThomOS idle Debian security and firmware check
+After=NetworkManager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -IB /opt/voice/wifi_drivers.py --auto
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=10
+TimeoutStartSec=35min

@@ -1,0 +1,208 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ThomOS</title>
+<style>
+*{box-sizing:border-box}body{min-height:100dvh;margin:0;display:grid;place-items:center;background:#040b1c;color:#e4f6ff;font:600 clamp(20px,3.1vmin,34px) Quicksand,sans-serif}
+main{width:min(89vw,24em);padding:1em 0;text-align:center}
+header{display:flex;justify-content:center;align-items:center;gap:.6em;color:#61f4d5;font:bold 1.1em monospace}
+i{background:url(/boot.png) -6.5em -3.4em/16em 12em;width:3em;height:2.1em;image-rendering:pixelated}
+h1{font-size:1.78em;line-height:1.12;margin:.8em 0 .63em;letter-spacing:-.03em}
+p,output{font-size:.83em;color:#adbed5;line-height:1.4}
+button,input{font:inherit;background:#101e36;border:2px solid #304361;border-radius:.72em;padding:.75em;color:inherit;width:100%;margin:.23em 0}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid #61f4d5;outline-offset:2px}
+button,a{cursor:pointer}button{background:#5bf4d4;border-color:transparent;color:#051630;font-weight:700}
+button:disabled{opacity:.55}a,.minor{font-size:.82em;color:#82e1ff;background:none;text-decoration:none;display:inline-block;padding:.65em;width:auto}
+output{color:#ffbaa4;display:block}
+section{display:flex;gap:.6em}section button{font-size:1.48em;padding:1.1em .1em}
+section button+button{background:#abc3ff}
+img{height:min(25vh,9em);border-radius:.75em}#nets{max-height:38vh;overflow:auto}#nets button{background:#10233e;color:#e4f6ff;overflow-wrap:anywhere}
+input{cursor:text}button:disabled{cursor:progress}#suggestions{max-height:29vh;overflow-y:auto}#suggestions button{display:block;text-align:left;font-size:.82em;color:#e4f6ff;background:#14263c;padding:.57em .75em}#suggestions button:hover,#suggestions button:focus{background:#245270}
+</style>
+<main><header><i></i>ThomOS</header><h1 id=title></h1><form autocomplete=off></form><output role=status></output><button type="button" id="rescue" class="minor" style="font-size:.68em">Recovery &amp; install</button></main>
+<script>
+const form=document.querySelector('form'),out=document.querySelector('output'),heading=document.querySelector('h1')
+document.querySelector('#rescue').onclick=()=>send({action:'maintenance'})
+const prefs={action:'profile',labels:{}}
+let state,step=0,ssid,photos=[]
+function page(title){
+ leaveCamera?.();leaveCamera=null
+ ++step;out.textContent='';heading.textContent=title;form.replaceChildren();form.onsubmit=e=>e.preventDefault()
+}
+function add(tag,text,parent=form){
+ const el=document.createElement(tag);el.textContent=text||'';parent.append(el);return el
+}
+function button(text,fn,minor=false,parent=form){
+ const b=add('button',text,parent);b.type='button';b.onclick=fn;if(minor)b.className='minor';return b
+}
+function field(label,fn,limit=42,secret=false,value='',next='Continue'){
+ const input=add('input');input.placeholder=label;input.setAttribute('aria-label',label)
+ input.maxLength=limit;input.autocomplete=secret?'new-password':'off';input.type=secret?'password':'text'
+ input.value=value;input.spellcheck=false
+ add('button',next).type='submit'
+ form.onsubmit=e=>{e.preventDefault();const v=secret?input.value:input.value.trim()
+ if(!v&&label!=='Wi-Fi password'){input.focus();return}
+ if(!secret&&label!=='City or town'&&label!=='Wi-Fi name'&&!/^[\p{L} .’',-]+$/u.test(v)){out.textContent='Use letters and spaces.';return}
+ if(secret)input.value='';fn(v)}
+ input.focus()
+}
+async function send(args,done){
+ const before=step;out.textContent='Checking…'
+ form.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{
+  const r=await fetch('/configure',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
+  if(!r.ok){location.replace('/');return}
+  const d=await r.json()
+  if(before!==step)return
+  out.textContent=d.error||''
+  if(d.ok)location.replace('/')
+  else if(!d.error)done?.(d)
+ }catch{out.textContent='Connection unavailable. Try again.'}
+ finally{if(before===step)form.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+function networks(){
+ page('Choose your Wi-Fi')
+ const list=add('div');list.id='nets'
+ button('Other network',()=>{page('Network name');field('Wi-Fi name',password,32);button('Back',networks,true)},true)
+ button('Scan again',networks,true);button('Use Ethernet',()=>send({action:'check'}),true)
+ send({action:'scan'},d=>{
+  for(const n of d.networks||[])button(n,()=>password(n),false,list)
+  if(!list.children.length){
+   add('p',d.hint||'No Wi-Fi found. Check the adapter or connect Ethernet.',list)
+   button('Find drivers over Ethernet',()=>send({action:'updates'},r=>{out.textContent=r.message}),true)
+  }
+ })
+}
+function password(name){
+ page(name);field('Wi-Fi password',v=>send({action:'join',ssid:name,password:v}),64,true,'','Connect')
+ button('Back',networks,true)
+}
+function key(){
+ page(state.keyRejected?'Replace your API key':'Connect OpenAI')
+ field('OpenAI API key',v=>send({action:'key',key:v}),4096,true,'','Check key')
+ const a=add('a','Get an API key ↗');a.href='https://platform.openai.com/api-keys';a.target='_blank';a.rel='noopener noreferrer'
+ add('p','Paste your key here. OpenAI bills your account for API use.')
+}
+function choose(){
+ page('Who’s your assistant?')
+ const row=add('section')
+ for(const name of ['Jack','Jill'])button(name,()=>{prefs.assistant=name;who()},false,row)
+ add('p','You can change this later. Calls are saved locally and reviewed with OpenAI. Installed pilots privately report a device ID, saved city, version, call activity and worker status each minute, plus fault metrics and issue counts. API use is billed to the key owner.')
+}
+function who(){
+ page('What’s your name?')
+ field('First name',v=>{prefs.name=v;city()},42,false,prefs.name)
+ button('Back',choose,true)
+}
+let places
+const fold=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+function city(){
+ page('Where are you based?')
+ add('p','Used for weather and shown by city on the private pilot dashboard.')
+ field('City or town',v=>{prefs.city=v;state.cameraAvailable?camera():finish()},80,false,prefs.city,state.cameraAvailable?'Continue':'Start')
+ const input=form.querySelector('input'),list=document.createElement('div')
+ list.id='suggestions';list.setAttribute('aria-label','Matching places');input.after(list)
+ function suggest(){
+  const q=fold(input.value.trim())
+  list.replaceChildren()
+  if(q.length<2||!places)return
+  let count=0
+  for(const [match,place] of places){
+   if(!match.startsWith(q))continue
+   button(place,()=>{input.value=place;list.replaceChildren();input.focus()},false,list)
+   if(++count===5)break
+  }
+ }
+ input.oninput=suggest
+ input.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'&&list.firstChild){e.preventDefault();list.firstChild.focus()}
+  if(e.key==='Escape')list.replaceChildren()
+ })
+ if(!places)fetch('/cities.gz').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()).then(t=>{
+  places=t.trim().split('\n').map(n=>[fold(n),n]);suggest()
+ }).catch(()=>{})
+ button('Back',who,true)
+ add('p','Suggestions from GeoNames · CC BY 4.0')
+}
+function finish(){leaveCamera?.();leaveCamera=null;send(prefs)}
+let leaveCamera=null
+function camera(){
+ prefs.labels={};photos=[];page('Recognise you next time?')
+ const view=add('div')
+ view.style.cssText='display:grid;place-items:center;background:#101e36;border-radius:1em;overflow:hidden;height:min(32vh,13em);margin:auto;aspect-ratio:4/3;max-width:100%'
+ const progress=add('p','Waking up the camera…',view)
+ const image=add('img','',view)
+ image.alt='Live camera preview'
+ image.style.cssText='width:100%;height:100%;object-fit:contain;transform:scaleX(-1)'
+ image.hidden=true
+ add('p','Only labelled face data stays on this device. The photo is discarded.')
+ let frame=null,active=true,busy=false,timer
+ const request=async args=>{
+  const r=await fetch('/configure',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
+  if(!r.ok)throw Error()
+  return r.json()
+ }
+ leaveCamera=()=>{
+  active=false;clearTimeout(timer)
+  request({action:'stop_preview'}).catch(()=>{})
+ }
+ const take=button('Take a photo',async()=>{
+  if(!frame||busy)return
+  busy=true;take.disabled=true;out.textContent='Checking the photo…'
+  try{
+   const d=await request({action:'capture',frame})
+   if(!active)return
+   if(d.faces?.length){photos=d.faces;label(0);return}
+   out.textContent=d.error||'No clear face yet. Look towards the camera and try again.'
+  }catch{if(active)out.textContent='Could not take the photo. Try again.'}
+  finally{busy=false}
+ })
+ take.disabled=true
+ const retry=button('Try camera again',camera)
+ retry.hidden=true
+ button('Skip',finish,true);button('Back',city,true)
+ async function update(){
+  if(!active)return
+  if(!busy&&!document.hidden){
+   try{
+    const d=await request({action:'preview',last:frame})
+    if(!active)return
+    if(d.error)throw Error(d.error)
+    if(d.image){
+     const src='data:image/jpeg;base64,'+d.image
+     const next=new Image();next.src=src;await next.decode()
+     if(!active)return
+     image.src=src;image.hidden=false;progress.hidden=true
+    }else if(!d.frame){
+     image.hidden=true;progress.hidden=false
+    }
+    frame=d.frame||null;take.disabled=!frame||busy
+   }catch{
+    if(!active)return
+    image.hidden=true;progress.hidden=false;progress.textContent='Camera unavailable. Check the shutter or try again.'
+    take.hidden=true;retry.hidden=false;return
+   }
+  }
+  timer=setTimeout(update,190)
+ }
+ update()
+}
+window.addEventListener('pagehide',()=>leaveCamera?.())
+function label(i){
+ const item=photos[i],single=photos.length===1
+ page(single?'Is this you?':'Who is this?  '+(i+1)+' / '+photos.length)
+ const image=add('img');image.src='data:image/jpeg;base64,'+item.image;image.alt='Camera preview'
+ function save(v){
+  if(v&&Object.values(prefs.labels).some(n=>n.toLowerCase()===v.toLowerCase())){out.textContent='Choose a different name.';return}
+  if(v)prefs.labels[item.token]=v
+  if(i+1<photos.length)label(i+1);else finish()
+ }
+ if(single)button('Yes, that’s me',()=>save(prefs.name))
+ else field('First name',save,36)
+ button('Skip',()=>save(''),true);button('Retake',camera,true)
+}
+fetch('/visual').then(r=>r.json()).then(d=>{
+ state=d
+ if(d.setup==='wifi')networks()
+ else if(d.setup==='key')key()
+ else if(d.setup==='profile')choose()
+ else location.replace('/')
+}).catch(()=>setTimeout(()=>location.reload(),1200))
+</script></html>

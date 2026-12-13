@@ -1,0 +1,55 @@
+#!/bin/bash
+# Rebuild on a clean disposable x86_64 Debian 13 builder as root.
+set -euo pipefail
+cd "$(dirname "$0")"
+source_dir=$(cd .. && pwd)
+[[ $(id -u) == 0 && $(uname -m) == x86_64 && ! -e /srv/root && ! -e /srv/Jarvis.img ]] || exit 1
+[[ -f ../voice-pilot.tar.gz ]] || exit 1
+(cd .. && sha256sum -c voice-pilot.tar.gz.sha256)
+apt-get update
+apt-get install --no-install-recommends -y ca-certificates debootstrap squashfs-tools dosfstools mtools gdisk
+debootstrap --arch=amd64 --variant=minbase trixie /srv/root https://deb.debian.org/debian
+root=/srv/root
+dest=$root/tmp/jarvis-build
+mkdir -p "$dest"
+cp configure grub.cfg "$source_dir"/{live-console,jarvis-setup.path,jarvis-setup.service,live-settings.py,live-settings.service,internal-install.py,voice-pilot.tar.gz} "$dest"
+mount --bind /dev "$root/dev"
+mount -t proc proc "$root/proc"
+mount -t sysfs -o ro sysfs "$root/sys"
+trap 'for d in sys proc dev; do if mountpoint -q "$root/$d"; then umount "$root/$d"; fi; done' EXIT
+install -Dm644 /etc/ssl/certs/ca-certificates.crt "$root/etc/ssl/certs/ca-certificates.crt"
+printf '#!/bin/sh\nexit 101\n' >"$root/usr/sbin/policy-rc.d"
+chmod 755 "$root/usr/sbin/policy-rc.d"
+cat >"$root/etc/apt/sources.list" <<'EOF'
+deb https://deb.debian.org/debian trixie main non-free-firmware
+deb https://deb.debian.org/debian-security trixie-security main non-free-firmware
+EOF
+export DEBIAN_FRONTEND=noninteractive
+chroot "$root" bash -euc '
+cd /tmp/jarvis-build
+tar xzf voice-pilot.tar.gz
+cd voice-pilot
+# Optional private hardware supplement. Never include a test key in the rebuild.
+if [[ -f "$source_dir/ThomOS-firmware.tar.gz" ]]; then
+  (cd "$source_dir" && sha256sum -c ThomOS-firmware.tar.gz.sha256)
+  tar xzf "$source_dir/ThomOS-firmware.tar.gz" -C "$root" usr/lib/firmware usr/share/doc opt/voice/wlan-files.txt
+else
+  touch "$root/opt/voice/wlan-files.txt"
+fi
+bash packages.sh
+apt-get install -y --no-install-recommends systemd-sysv initramfs-tools linux-image-amd64 live-boot live-boot-initramfs-tools kmod libpam-systemd fdisk dosfstools e2fsprogs rfkill wireless-regdb firmware-libertas firmware-misc-nonfree firmware-linux-free firmware-carl9170 firmware-ath9k-htc firmware-zd1211 firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-sof-signed firmware-intel-sound firmware-amd-graphics firmware-intel-graphics efibootmgr grub-efi-amd64-bin grub-common util-linux keyboard-configuration console-setup iproute2 mount
+bash wake-install.sh
+bash face-install.sh
+bash dictation-install.sh
+bash embedding-install.sh
+apt-get clean
+bash /tmp/jarvis-build/configure
+'
+# Optional private hardware supplement. Never include a test key in the rebuild.
+if [[ -f "$source_dir/ThomOS-firmware.tar.gz" ]]; then
+  (cd "$source_dir" && sha256sum -c ThomOS-firmware.tar.gz.sha256)
+  tar xzf "$source_dir/ThomOS-firmware.tar.gz" -C "$root" usr/lib/firmware usr/share/doc opt/voice/wlan-files.txt
+else
+  touch "$root/opt/voice/wlan-files.txt"
+fi
+bash pack

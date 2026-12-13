@@ -1,0 +1,6 @@
+[Unit]
+Description=Jarvis setup key
+[Path]
+PathChanged=/run/user/1000/jarvis-setup
+[Install]
+WantedBy=multi-user.target
