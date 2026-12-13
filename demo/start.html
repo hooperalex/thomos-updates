@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about:; img-src data:; connect-src 'none'">
+<title>Try ThomOS · A day at the beach</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#05090e;color:#f1f7ff;font:17px/1.5 system-ui,sans-serif;max-width:960px;padding:0 20px 40px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:22px 0}strong{font-size:23px;letter-spacing:-1px}span,a{color:#72f3dc}a{text-underline-offset:4px}
+h1{font-size:clamp(29px,5vw,46px);letter-spacing:-.045em;line-height:1.12;margin:15px 0}
+p,footer,small{color:#bbc8d4}p{margin:10px 0 20px}small,footer{font-size:14px}
+main{text-align:center}iframe{display:block;width:100%;height:clamp(250px,43vh,440px);border:1px solid #203542;border-radius:24px;background:black}
+nav{justify-content:center;gap:8px}
+button,.cta{display:inline-block;cursor:pointer;border:1px solid #334957;border-radius:28px;padding:11px 18px;background:#11202c;color:inherit;font:600 16px/1.35 system-ui;text-decoration:none}
+button:hover,.cta:hover{border-color:#7ef5de}button[aria-pressed=true],.cta{background:#7ef5de;color:#05271f}
+:focus-visible{outline:3px solid #89bcff;outline-offset:3px}
+footer{margin-top:32px;padding-top:18px;border-top:1px solid #203542}
+#guide{max-width:600px;margin:5vh auto;text-align:left}#guide p{font-size:19px}#guide nav{justify-content:flex-start;margin-top:26px}
+#reply{margin:14px 0;font-weight:550;color:#d9e7f6}
+@media(max-width:560px){body{padding:0 14px 24px}header{padding:15px 0}button,.cta{font-size:15px;padding:11px 13px}iframe{height:32vh;min-height:210px}p{font-size:16px}footer{margin-top:22px}#guide{margin-top:22px}}
+</style>
+<header><strong>Thom<span>OS</span></strong><a href="#setup" id="switch">Set up live voice →</a></header>
+<main id="play"><h1>Let’s go to the beach.</h1>
+<p>Tap a question to see Jill change shape. Free preview with sample answers and no microphone.</p>
+<iframe title="Animated ThomOS preview" sandbox="allow-scripts" allow="microphone 'none'; camera 'none'"></iframe>
+<p id="reply" aria-live="polite">What should we ask Jill?</p>
+<nav id="choices" aria-label="Sample questions"></nav></main>
+<section id="guide" hidden><small id="count"></small><h1 id="title" tabindex="-1"></h1><div id="body"></div><nav><button id="back">Back</button><button id="next" class="cta">Continue</button></nav></section>
+<footer><a href="https://github.com/hooperalex/thomos-updates">The story behind ThomOS</a><a href="https://github.com/hooperalex/thomos-updates/blob/main/USB-START.md">Printable USB instructions</a></footer>
+<script>
+const $=id=>document.getElementById(id),frame=document.querySelector('iframe')
+let current,seq=0
+const examples=[
+ ['How warm is it?', 'It’s 26 degrees. Perfect for a swim!',()=>({cards:[{icon:'#26'}]})],
+ ['What should we pack?', 'One towel packed. Two things left!',()=>({form:{id:'bag',kind:'tasks',title:'Beach bag',rows:[['Towel'],['Water bottle'],['Sunscreen']],checked:[true,false,false],highlight:1}})],
+ ['When’s the train?', 'The River train leaves at 9:25 from track 1.',()=>({form:{id:'trains',kind:'table',title:'Train times',columns:['Line','Leaves','Track'],rows:[['Coast','09:10','3'],['River','09:25','1'],['Hill','09:40','2']],highlight:1}})],
+ ['Show me a heart', 'A little love for the beach.',()=>({morph:{id:String(++seq),shape:'heart',duration:60}})]
+]
+function show(i){
+ current={state:'talk',level:.42,orbMotion:'center',...examples[i][2]()}
+ frame.contentWindow.postMessage({visual:current},'*')
+ Array.from($('choices').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ $('reply').textContent=examples[i][1]
+}
+examples.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);$('choices').append(b)})
+show(3)
+const steps=[
+ ['Have a spare PC?', '<p>Use a 64-bit Intel or AMD PC with a microphone, speakers and internet. You’ll also need a spare USB stick of at least 4 GB that you can erase.</p><p>The PC must allow USB startup in UEFI mode with Secure Boot off. If you’re unsure, ask for help before changing firmware settings. You can make the stick on a Mac, but Apple Silicon Macs can’t run this image.</p><p>Live voice costs money. An adult should handle setup and supervise use.</p>', 'I have the equipment'],
+ ['Get voice ready first', '<p>Live voice uses a separately billed OpenAI API account. Have an adult check <a target="_blank" rel="noopener" href="https://platform.openai.com/settings/organization/billing/overview">API billing</a> and <a target="_blank" rel="noopener" href="https://platform.openai.com/api-keys">create a secret key</a>. Save the key privately so you can enter it on the PC later. Never paste it into this website.</p><p>Calls send audio to OpenAI. ThomOS can save recordings and conversation history locally. Use a trusted PC.</p>', 'I have a key'],
+ ['Download two things', '<p>On the computer you’ll use to make the USB, download <a href="https://github.com/hooperalex/thomos-updates/releases/download/v27/ThomOS-v27-x86_64-UEFI.img">ThomOS v27 (1.63 GB)</a>. Leave the .img file in Downloads.</p><p>Then get <a target="_blank" rel="noopener" href="https://etcher.io/">balenaEtcher</a>, the app that writes ThomOS onto the USB stick. Open it once both downloads finish.</p>', 'Etcher is open'],
+ ['Make the USB stick', '<p>Unplug other external drives. Plug in the spare stick. In Etcher choose <b>Flash from file</b> and pick the ThomOS .img file.</p><p>Choose <b>Select target</b>. Check the name and size. <b>Everything on that drive will be erased.</b></p><p>Choose <b>Flash</b>. Wait for validation, dismiss any request to format the stick, then eject it.</p>', 'The stick is ready'],
+ ['Start from the stick', '<p>Keep this guide open on your phone. Shut the PC down, plug in the stick and turn it on. Tap the boot menu key right away. On a ThinkPad try <b>F12</b> or <b>Fn + F12</b>.</p><p>Choose the USB entry marked UEFI. At the ThomOS menu press <b>Enter</b> or wait 10 seconds to try it without installing. Leave the USB plugged in.</p>', 'I see setup'],
+ ['Say hello', '<p>Connect to Wi-Fi or Ethernet. Enter your key on the PC’s <b>Connect OpenAI</b> screen. Follow the prompts and pick Jack or Jill.</p><p>Say <b>“Hey Jill”</b> or <b>“Hey Jack”</b>. Wait for the chime, then ask <b>“What should we pack for the beach?”</b> Say <b>“Hang up”</b> when finished.</p><p>This is a temporary session. Shut down fully before removing the USB. Start the PC again to return to your usual system.</p>', 'Back to preview']
+]
+function route(){
+ const i=['#setup','#key','#download','#flash','#boot','#hello'].indexOf(location.hash)
+ $('guide').hidden=i<0;$('play').hidden=i>=0
+ $('switch').href=i<0?'#setup':'#preview';$('switch').textContent=i<0?'Set up live voice →':'← Free preview'
+ if(i>=0){
+ $('count').textContent='Live voice · Step '+(i+1)+' of 6'
+ $('title').textContent=steps[i][0];$('body').innerHTML=steps[i][1];$('next').textContent=steps[i][2]
+ const pages=['preview','setup','key','download','flash','boot','hello','preview']
+ $('back').onclick=()=>location.hash=pages[i];$('next').onclick=()=>location.hash=pages[i+2]
+ $('title').focus()
+ }else if(!frame.srcdoc) mount()
+ window.scrollTo(0,0)
+}
+window.onhashchange=route
