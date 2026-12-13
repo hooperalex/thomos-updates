@@ -38,3 +38,5 @@ thomos-pilot-key
 .codex/
 .ssh/
 node_modules/
+
+.ua/

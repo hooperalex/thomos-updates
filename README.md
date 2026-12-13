@@ -16,6 +16,12 @@ I kept coming back to *Flubber*. Give the screen a little of that blue-green bou
 
 [Join in](#join-in) · [USB downloads](#boot-from-usb) · [Offline display lab](#try-the-display)
 
+## Build with ThomOS
+
+[Make your own screen](https://hooperalex.github.io/thomos-updates/create.html) · [Connect an MCP client](TEMPLATES.md) · [Explore the code](https://hooperalex.github.io/thomos-updates/code.html) · [Read the developer guide](guide/README.md)
+
+The USB runs v27. The main branch also includes the new template editor, reusable parts and MCP tools. To experiment with those, use the browser editor or download the current source. They are not bundled with the original v27 image.
+
 ## One surface, many shapes
 
 Imagine getting ready for the beach. You say **“Hey Jill”**, wait for the chime and ask **“How warm is it?”** The little blob becomes **26**. Ask what to pack and it becomes a checklist. **“We’ve got the water bottle.”** A tick appears. Ask when the train leaves and the same space fills with a timetable.
@@ -35,6 +41,8 @@ Today, releases still come from one place. The public USB can receive signed app
 What would make a kid light up the first time they talk to a computer? [Pitch a new interaction](https://github.com/hooperalex/thomos-updates/issues/new?template=idea.md), [report something that went wrong](https://github.com/hooperalex/thomos-updates/issues/new?template=bug.md) or [build a small change](CONTRIBUTING.md). You can try the display and contribute without an API key or a spare PC.
 
 ## Boot from USB
+
+**[Follow the illustrated USB guide](USB-START.md)**. To try it without installing, choose **Run from USB**. Your session is temporary. Keep the stick plugged in until shutdown.
 
 ThomOS is an experimental voice-first Linux desktop for 64-bit Intel and AMD PCs.
 
@@ -61,7 +69,7 @@ Suppose Jill says “It’s 26 degrees.” The audio can reach the computer well
 2. **Wait for playback.** [The playback loop](src/agent.py#L2989) calls [`Visuals.advance`](src/companion.py#L399). It estimates when each word is due, dispatches the fragment and matches it against recent text. This is approximate synchronization, especially when a transcript has no timestamp.
 3. **Choose a representation.** [Numeric cues](src/companion.py#L148) use a leading `#`. [The word callback](src/agent.py#L3222) also updates slides, camera framing, mood and window commands. A scene or an open widget can take priority over a single icon.
 4. **Publish a snapshot.** [`visual_state()`](src/agent.py#L51) combines the current cue, audio level, form, scene and workspace. [The local service](src/agent.py#L384) exposes this as `GET /visual` on port 8090.
-5. **Render between messages.** [`update()`](src/home.html#L1075) reads snapshots. [`draw()`](src/home.html#L1289) animates the liquid independently between reads. The [browser overlay](src/indicator.js#L670) reuses the home script for the smaller orb when a website fills the screen.
+5. **Render between messages.** [`update()`](src/home.html#L1107) reads snapshots. [`draw()`](src/home.html#L1321) animates the liquid independently between reads. The [browser overlay](src/indicator.js#L670) reuses the home script for the smaller orb when a website fills the screen.
 
 A minimal example of the message behind the number looks like this.
 
@@ -79,9 +87,9 @@ A minimal example of the message behind the number looks like this.
 | Goal | Start here |
 | --- | --- |
 | Adjust how a word becomes a shape | [Speech cues](src/companion.py#L288), [word vocabulary](src/word_shapes.py), [saved outlines](src/shape_dictionary.py) |
-| Change the liquid movement | [144 surface points and their velocities](src/home.html#L1238), [interior lighting](src/home.html#L400), [motion paths](src/home.html#L1176) |
-| Show digits or explicit shapes | [Digit tracing](src/home.html#L287), [timed shapes](src/home.html#L598), [media commands](src/media.py#L195) |
-| Add a table, email view or task | [Forms and Markdown](src/forms.py), [record templates](src/widgets.py), [sheet renderer](src/home.html#L795) |
+| Change the liquid movement | [144 surface points and their velocities](src/home.html#L1270), [interior lighting](src/home.html#L405), [motion paths](src/home.html#L1208) |
+| Show digits or explicit shapes | [Digit tracing](src/home.html#L292), [timed shapes](src/home.html#L603), [media commands](src/media.py#L195) |
+| Add a table, email view or task | [Forms and Markdown](src/forms.py), [record templates](src/widgets.py), [sheet renderer](src/home.html#L827) |
 | Control a presentation or chart | [Slide deck and director](src/slides.py), [chart data](src/charts.py), [chart view](src/chart.html) |
 | Position, zoom or scroll pages | [Window state](src/windows.py), [panel layout](src/indicator.js#L829), [browser actions](src/panel_browser.py) |
 | Trace microphone activity | [Local wake detection](src/wake.py), [input processing](src/health.py#L255), [capture loop](src/agent.py#L1504) |

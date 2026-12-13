@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThomOS · Explore the code</title>
+<style>
+*{box-sizing:border-box}body{background:#071018;color:#f0f5fa;max-width:1400px;margin:auto;padding:22px;font:16px/1.5 system-ui}a{color:#8bf3dc;text-underline-offset:4px;overflow-wrap:anywhere}header,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}small,p{color:#bdd0dc}h1,h2,h3{letter-spacing:-.035em;line-height:1.2;overflow-wrap:anywhere}main{display:grid;grid-template-columns:minmax(240px,32%) minmax(0,1fr);gap:32px}aside,article{min-width:0}summary{cursor:pointer;padding:8px 0;color:#8bf3dc}button,select,input{background:#102132;color:inherit;font:inherit;padding:10px;border:1px solid #385065;border-radius:9px}input,select{width:100%;margin-bottom:7px}button{cursor:pointer}#list button,section button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin-bottom:5px}button:hover,button[aria-current=true]{background:#153e48;border-color:#78e2d0}#list{max-height:65vh;overflow:auto}button small{display:block}#tour{border-bottom:1px solid #2c4556;margin-bottom:20px;padding-bottom:16px}article{padding:18px;background:#0c1a26;border-radius:16px;align-self:start}article h2{margin-top:6px}article small{overflow-wrap:anywhere}section{columns:2}section button{break-inside:avoid}#stops{display:flex;gap:6px;flex-wrap:wrap}#stops button{min-width:40px}#places{display:flex;gap:7px;flex-wrap:wrap}#places button{font-size:14px}article a{display:inline-block;margin:4px 0 12px}
+@media(max-width:740px){main{display:block}#list{max-height:24vh}article{margin-top:20px}section{columns:1}body{padding:14px}h1{font-size:28px}}
+</style>
+<header><a href="./">← ThomOS</a><a href="https://github.com/hooperalex/thomos-updates/tree/main/guide">Developer guide</a></header>
+<h1>Explore the code</h1><p id="description">Loading the source map…</p>
+<div id="tour"><div id="stops"></div><h2 id="story"></h2><p id="summary"></p><div id="places"></div></div>
+<main><aside><input type="search" id="q" aria-label="Search code" placeholder="Find a file, function or topic"><select id="layer" aria-label="Filter by area"><option value="">All areas</option></select><small id="count"></small><div id="list"></div></aside><article id="detail" aria-live="polite"></article></main>
+<script>
+const $=id=>document.getElementById(id)
+function el(root,tag,text){const node=document.createElement(tag);node.textContent=text;root.append(node);return node}
+function start(graph){
+ const nodes=new Map(graph.nodes.map(n=>[n.id,n])),files=new Map(),groups=new Map()
+ for(const l of graph.layers){
+  $('layer').add(new Option(l.name,l.id))
+  l.nodeIds.forEach(id=>groups.set(nodes.get(id).filePath,l))
+ }
+ const all=graph.nodes.filter(n=>!n.lineRange)
+ all.forEach(n=>files.set(n.filePath,n))
+ const commit=graph.project.gitCommitHash
+ $('description').textContent='ThomOS at '+commit.slice(0,7)+' · '+files.size+' files · '+graph.edges.length.toLocaleString()+' relationships. Pick a stop on the tour or search the code below. Links reflect static analysis and may miss runtime calls.'
+ function choose(id){location.hash=encodeURIComponent(id);if(innerWidth<740)setTimeout(()=>$('detail').scrollIntoView(),30)}
+ function entry(root,id){
+  const n=nodes.get(id),b=el(root,'button',n.name)
+  if(n.lineRange)el(b,'small',n.filePath+' · '+n.lineRange[0])
+  b.onclick=()=>choose(id);b.dataset.id=id
+ }
+ function tour(t){
+  $('story').textContent=t.title;$('summary').textContent=t.description;$('places').replaceChildren()
+  t.nodeIds.forEach(id=>entry($('places'),id))
+  for(const b of $('stops').children)b.setAttribute('aria-current',String(b.textContent==t.order))
+ }
+ graph.tour.forEach(t=>{const b=el($('stops'),'button',t.order);b.title=t.title;b.onclick=()=>{tour(t);choose(t.nodeIds[0])}})
+ tour(graph.tour[0])
+ function filter(){
+  let query=$('q').value.toLowerCase().trim(),layer=$('layer').value
+  const hits=(query?graph.nodes:all).filter(n=>(!layer||groups.get(n.filePath)?.id===layer)&&[n.name,n.filePath,n.summary,...n.tags].join(' ').toLowerCase().includes(query))
+  hits.sort((a,b)=>Number(b.name.toLowerCase()===query)-Number(a.name.toLowerCase()===query)||a.name.localeCompare(b.name))
+  $('count').textContent=hits.length+' matches';$('list').replaceChildren();hits.forEach(n=>entry($('list'),n.id));$('list').scrollTop=0
+ }
+ function detail(){
+  let id=location.hash.slice(1)
+  try{id=decodeURIComponent(id)}catch{}
+  const n=nodes.get(id)||nodes.get('file:src/agent.py'),root=$('detail')
+  root.replaceChildren()
+  el(root,'small',[groups.get(n.filePath)?.name,n.type,n.filePath].filter(Boolean).join(' / '))
+  el(root,'h2',n.name);el(root,'p',n.summary)
+  const link=el(root,'a','Read source on GitHub ↗')
+  link.href='https://github.com/hooperalex/thomos-updates/blob/'+commit+'/'+n.filePath+(n.lineRange?'#L'+n.lineRange.join('-L'):'')
+  if(n.lineRange&&files.has(n.filePath))entry(root,files.get(n.filePath).id)
+  const links=new Map()
+  for(const e of graph.edges){
+   if(e.type==='exports'||(e.type==='contains'&&e.target===n.id))continue
+   if(e.source!==n.id&&e.target!==n.id)continue
+   const out=e.source===n.id,key=(out?'→ ':'← ')+e.type.replaceAll('_',' ')
+   if(!links.has(key))links.set(key,new Set())
+   links.get(key).add(out?e.target:e.source)
+  }
+  for(const [key,ids] of links){
+   const d=el(root,'details','');d.open=ids.size<14
+   el(d,'summary',key+' ('+ids.size+')');const section=el(d,'section','')
+   ids.forEach(id=>entry(section,id))
+  }
+  for(const b of $('list').children)b.setAttribute('aria-current',String(b.dataset.id===n.id))
+ }
+ $('q').oninput=$('layer').onchange=()=>{filter();detail()}
+ window.onhashchange=detail;filter();detail()
+}
+fetch('knowledge-graph.json').then(r=>r.json()).then(start).catch(e=>{$('description').textContent='Could not load the map. Use the developer guide above.';console.error(e)})
+</script></html>

@@ -19,3 +19,7 @@ For voice or hardware changes, include the version and device type, and distingu
 ## Keep family data private
 
 GitHub issues and pull requests are public. Use invented examples. Leave out children’s names, faces, voices, transcripts, keys, settings, raw logs and configured disk images. If a problem involves sensitive data, keep those details out of the public report.
+
+## Share a reusable screen
+
+Start in the [screen editor](https://hooperalex.github.io/thomos-updates/create.html). Submit the downloaded JSON under templates with an invented example and explain when an agent should use it. Run the [template checks](TEMPLATES.md) before submitting. To change the runtime, use the [code explorer](https://hooperalex.github.io/thomos-updates/code.html) and [developer checks](guide/VERIFY.md).
