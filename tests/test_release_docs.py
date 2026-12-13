@@ -36,6 +36,7 @@ class ReleaseDocs(unittest.TestCase):
                 for i in (0,1,3):
                     self.assertIn(f'/download/v{usb}/ThomOS-v{usb}-x86_64-UEFI.img',before[i])
                 self.assertIn('2.20 GB',before[3])
+                self.assertIn(f'App v{app} release notes',before[3])
 
     def test_skip_incomplete_images(self):
         app=release(900)

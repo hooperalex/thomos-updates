@@ -8,7 +8,7 @@ docs=Path('.')
 folder=Path(sys.argv[1])/'wiki'
 folder.mkdir(exist_ok=True)
 tag,usb,highlights=sys.argv[2:5]
-mapping={'USB-START.md':'Portable-USB','TEMPLATES.md':'Templates-and-MCP','guide/README.md':'Architecture','guide/VERIFY.md':'Verification','guide/FILES.md':'Source-reference','CONTRIBUTING.md':'Contributing'}
+mapping={'USB-START.md':'Portable-USB','TEMPLATES.md':'Templates-and-MCP','guide/README.md':'Architecture','guide/VERIFY.md':'Verification','guide/FILES.md':'Source-reference','CONTRIBUTING.md':'Contributing','guide/Releases.md':'Publishing-docs'}
 def page(slug,text):
  (folder/(slug+'.md')).write_text(text.strip()+'\n')
 def link(m):
@@ -57,7 +57,7 @@ ThomOS began as a paternity-leave project. Jack and Jill share a voice-first Lin
 
 The preview is free. For live voice you need a compatible PC, internet and your own billed API key. Normal USB sessions start fresh. [Save the illustrated handbook]({repo}/releases/download/{tag}/ThomOS-{tag}-Handbook.html) before restarting.
 """)
-page('_Sidebar','**[ThomOS · '+tag+']('+wiki+'Home)**\n\n'+'\n'.join('- ['+slug.replace('-',' ')+']('+wiki+slug+')' for slug in ['Portable-USB','Troubleshooting','Privacy-and-memory','Updates-and-feedback','Templates-and-MCP','Liquid-display','Architecture','Source-reference','Verification','Contributing']))
+page('_Sidebar','**[ThomOS · '+tag+']('+wiki+'Home)**\n\n'+'\n'.join('- ['+slug.replace('-',' ')+']('+wiki+slug+')' for slug in ['Portable-USB','Troubleshooting','Privacy-and-memory','Updates-and-feedback','Templates-and-MCP','Liquid-display','Architecture','Source-reference','Verification','Contributing','Publishing-docs']))
 page('_Footer',f'[Try ThomOS]({site}) · [Latest release]({repo}/releases/latest) · [Report a problem]({repo}/issues/new/choose)')
 for p in folder.glob('*.md'):
  for target in re.findall(r'\]\(([^)]+)\)',p.read_text()):

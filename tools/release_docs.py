@@ -54,7 +54,8 @@ def render(latest,history,root):
         path.write_text(re.sub(marker,lambda _:f'<!-- release:start -->\n{content}\n<!-- release:end -->',s,flags=re.S))
 
     block(root/'README.md',headline+'\n\n'+highlights+'\n\n'+instructions)
-    block(root/'guide/README.md',headline+'\n\n'+instructions+checksum)
+    handbook=f'[Offline handbook]({REPO}/releases/download/{tag}/ThomOS-{tag}-Handbook.html)'
+    block(root/'guide/README.md',headline+' · '+handbook+'\n\n'+instructions+checksum)
     for name in ('README.md','USB-START.md','guide/README.md','demo/start.html'):
         p=root/name
         s=p.read_text()
@@ -66,6 +67,13 @@ def render(latest,history,root):
         s=re.sub(r'ThomOS v\d+ from a USB',f'ThomOS {usb} from a USB',s)
         s=re.sub(r'Confirm \*\*v\d+\*\* next to ThomOS',f'Confirm **{tag}** next to ThomOS',s)
         s=re.sub(r'(\[(?:Release files|Release notes and checksum|Public USB)\]\(https://github.com/hooperalex/thomos-updates/releases/tag/)v\d+',lambda m:m[1]+usb,s)
+        if name=='demo/start.html':
+            start,end='<!-- latest -->','<!-- /latest -->'
+            if start not in s:
+                s=s.replace('<footer>',f'<footer>{start}{end}',1)
+            if start not in s or end not in s:
+                raise ValueError('Missing public setup footer')
+            s=s.split(start)[0]+start+f'<a href="{url}">App {tag} release notes</a>'+end+s.split(end)[1]
         p.write_text(s)
     return tag,usb,headline,highlights,instructions
 

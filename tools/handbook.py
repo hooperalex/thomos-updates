@@ -5,8 +5,8 @@ root=Path('.')
 out=Path(sys.argv[1])
 tag=sys.argv[2]
 base='https://github.com/hooperalex/thomos-updates/blob/'+tag+'/'
-files=['USB-START.md','TEMPLATES.md','guide/README.md','guide/VERIFY.md','guide/FILES.md','CONTRIBUTING.md']
-names=['Portable USB','Templates & MCP','Architecture','Testing','File reference','Contributing']
+files=['USB-START.md','TEMPLATES.md','guide/README.md','guide/VERIFY.md','guide/FILES.md','CONTRIBUTING.md','guide/Releases.md']
+names=['Portable USB','Templates & MCP','Architecture','Testing','File reference','Contributing','Publishing docs']
 def link(m):
  path=m[1]
  if path.startswith('https://raw.githubusercontent.com/hooperalex/thomos-updates/main/guide/'):
