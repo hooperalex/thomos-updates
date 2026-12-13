@@ -183,3 +183,11 @@ The private fleet monitor reports up to 60 seconds of scalar measurements per ch
 ## v27 · Wake capture matches call capture
 
 Both modes open the same 24 kHz mono input, including the echo-cancelled microphone when available. The local wake detector converts each 80 ms block to 16 kHz and preserves filter history between blocks. Diagnostics measure the input before conversion. Jack and Jill match the configured wake phrase without any face or speaker identity check. Tap the phrase on Home to start manually.
+
+## v28 · Reusable screens for agents
+
+Installed devices receive native template discovery and composition through app_view. Try asking for a temporary packing card with the towel checked and the water bottle unchecked. Existing drafts, saved records and the v27 microphone path remain in place.
+
+For local agents run `python3 -B /opt/voice/widgets.py --mcp` as the regular user over stdio. Clients can list templates, show a card or render Markdown. This server does not start a network listener. The public image also includes the standalone MCP launcher and template setup helper. See the [template guide](https://github.com/hooperalex/thomos-updates/blob/main/TEMPLATES.md) for setup and the hosted editor.
+
+An installed system using the public signed feed can update in place while idle. USB-only sessions use the app shipped on the stick. To upgrade a stick, save anything you need first and flash the v28 image. Flashing erases the selected USB.

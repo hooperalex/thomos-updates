@@ -25,5 +25,5 @@ for p in guides:
         if not target or '://' in target:continue
         assert (p.parent/target).exists(),(p,target)
 for p in ['README.md','USB-START.md','docs/index.html']:
-    assert '/releases/download/v27/ThomOS-v27-x86_64-UEFI.img' in (root/p).read_text(),p
+    assert '/releases/download/v28/ThomOS-v28-x86_64-UEFI.img' in (root/p).read_text(),p
 print(len(guides),"guides and",len(ids),"graph nodes checked")

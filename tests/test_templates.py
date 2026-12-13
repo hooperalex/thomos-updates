@@ -53,6 +53,12 @@ class Screens(unittest.TestCase):
             with self.assertRaises(ValueError):widgets.compose("note",data)
         with self.assertRaises(ValueError):widgets.compose("packing",dict(title="Trip",towel="false",water=True))
 
+    def test_device_stdio(self):
+        result=subprocess.run([sys.executable,"-B",str(ROOT/"src/widgets.py"),"--mcp"],
+            input=json.dumps(dict(jsonrpc="2.0",method="tools/list",id=1))+"\n",
+            capture_output=True,text=True,check=True,timeout=10)
+        self.assertEqual(json.loads(result.stdout)["result"],orb_mcp.dispatch("tools/list",{}))
+
     def test_stdio(self):
         calls=[("initialize",{"protocolVersion":"2025-11-25"}),("tools/list",{}),
                ("resources/read",{"uri":orb_mcp.URI}),

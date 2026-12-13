@@ -25,7 +25,7 @@ install -m755 agent.py kiosk wifi-setup /opt/voice/
 install -m644 thomos-start hotkeys.py /opt/voice/
 install -m644 thomos-start.service thomos-keys.service /etc/systemd/system/
 systemctl enable thomos-start.service thomos-keys.service
-install -m644 reflection.py home.html wifi_drivers.py health.py wake.py companion.py dictation.py indicator.js board.py board.html board-cards.md events.py lab.py faces.py onboarding.py setup.html boot.html cities.gz boot.png wifi_bridge.py brands.py brands.gz artwork.py vault.py test_key.py stock.py slides.py windows.py panel_browser.py online_icons.py records.py widgets.py word_shapes.py shape_dictionary.py layout_memory.py forms.py media.py charts.py chart.html journal.py /opt/voice/
+install -m644 reflection.py home.html wifi_drivers.py health.py wake.py companion.py dictation.py indicator.js board.py board.html board-cards.md events.py lab.py faces.py onboarding.py setup.html boot.html cities.gz boot.png wifi_bridge.py brands.py brands.gz artwork.py vault.py test_key.py stock.py slides.py windows.py panel_browser.py online_icons.py records.py widgets.py orb_mcp.py template_setup.py word_shapes.py shape_dictionary.py layout_memory.py forms.py media.py charts.py chart.html journal.py /opt/voice/
 install -d -m755 /opt/voice/assets /opt/voice/backdrops
 install -m644 assets/* /opt/voice/assets/
 install -m644 backdrops/* /opt/voice/backdrops/
