@@ -2,7 +2,7 @@
 
 **I wanted my two sons to have a computer that takes the shape of their words.**
 
-**[Try ThomOS in your browser](https://hooperalex.github.io/thomos-updates/)** · **[Set up live voice on a PC](https://hooperalex.github.io/thomos-updates/#setup)**
+**[Try ThomOS in your browser](https://hooperalex.github.io/thomos-updates/)** · **[Set up live voice on a PC](https://hooperalex.github.io/thomos-updates/#setup)** · **[ThomOS Wiki](https://github.com/hooperalex/thomos-updates/wiki)**
 
 The free preview uses sample answers. Tap a question on a phone or computer. No download, microphone or account needed. Talking to Jack or Jill requires the USB setup and paid API access.
 
