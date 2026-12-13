@@ -10,6 +10,10 @@ Say **“Hey Jill”** and wait for the chime. **“What’s the temperature? Ma
 
 ThomOS is a voice-first Linux desktop for 64-bit Intel and AMD PCs. Boot it from a spare USB, explore websites, draw charts or build a small app by talking.
 
+**[Download the v27 USB image](https://github.com/hooperalex/thomos-updates/releases/download/v27/ThomOS-v27-x86_64-UEFI.img)** · **[Make a bootable USB](USB-START.md)** · [Release notes and checksum](https://github.com/hooperalex/thomos-updates/releases/tag/v27)
+
+You’ll need a spare 4 GB or larger USB stick, 64-bit UEFI with Secure Boot off, internet and your own billed OpenAI API key for voice. Flashing erases the selected stick. To explore the visuals for free, start with the demo below.
+
 ## Try the display
 
 [Download the standalone demo](https://raw.githubusercontent.com/hooperalex/thomos-updates/main/Open%20display%20demo.html) and open the saved HTML file in Chrome or Edge. If the link displays markup, use **Save As** with an `.html` extension. Alternatively, [download the repository](https://github.com/hooperalex/thomos-updates/archive/refs/heads/main.zip), extract it and open **Open display demo.html**.
@@ -66,7 +70,7 @@ Reload the saved HTML. If a cue looks wrong, compare its JSON with the sample ab
 
 ## System source and builds
 
-The [source directory](src/) includes the Python agent, browser renderer, application modules, offline assets, tests, Debian setup scripts and [live USB build scripts](src/live-build/). The [v27 release](https://github.com/hooperalex/thomos-updates/releases/tag/v27) is a signed application update for installed devices. The repository snapshot includes additional files used to build and run the system.
+The [source directory](src/) includes the Python agent, browser renderer, application modules, offline assets, tests, Debian setup scripts and [live USB build scripts](src/live-build/). The [v27 release](https://github.com/hooperalex/thomos-updates/releases/tag/v27) includes the bootable USB image and a signed application update for installed devices. The repository snapshot includes additional files used to build and run the system.
 
 To check the package manifest and produce an application archive without installing anything, use a clean checkout and a new output filename.
 
