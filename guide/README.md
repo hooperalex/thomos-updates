@@ -6,9 +6,19 @@ ThomOS gives an agent a dedicated Linux computer. Jack or Jill receives audio, c
 
 ## Which version am I reading?
 
+<!-- release:start -->
+**[Latest app · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)** · **[USB · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)**
+
+On an installed PC, save your work and ask Jack or Jill to check for updates. Leave the computer online and idle. After the restart, look for **v28** beside ThomOS.
+
+USB SHA-256
+
+`afd198c035d2a7d9132d90473b49a5f989673d8ea858e674e66056d27f0c81b1`
+<!-- release:end -->
+
 | Surface | What it runs |
 | --- | --- |
-| [Public USB](https://github.com/hooperalex/thomos-updates/releases/tag/v28) | v28 with the setup wizard, native template cards and stdio MCP server |
+| [Public USB](https://github.com/hooperalex/thomos-updates/releases/tag/v28) | The live image with the setup wizard, native template cards and stdio MCP server |
 | [Free preview](https://hooperalex.github.io/thomos-updates/) | Browser renderer with simulated data. No live calls or device access |
 | [Template editor](https://hooperalex.github.io/thomos-updates/create.html) and main branch | Browser-based layout editor, reusable parts and the source for v28 |
 | Installed device | Its installed app version plus any approved, signed updates. A commit to main does not upgrade the device |

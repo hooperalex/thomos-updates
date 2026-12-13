@@ -2,7 +2,7 @@
 
 [Open the step-by-step guide on your phone](https://hooperalex.github.io/thomos-updates/#setup) · [Try the free browser preview](https://hooperalex.github.io/thomos-updates/)
 
-**You can leave the PC’s usual operating system in place.** Write the stick once, start the PC from it and choose **Run from USB**. You can use the same stick on another compatible PC. Each normal USB session starts fresh. A portable system that keeps all your conversations and sign-ins on the stick is not part of v28.
+**You can leave the PC’s usual operating system in place.** Write the stick once, start the PC from it and choose **Run from USB**. You can use the same stick on another compatible PC. Each normal USB session starts fresh. A portable system that keeps all your conversations and sign-ins on the stick is not part of the default USB session.
 
 **Already installed on an internal drive?** Save open work, ask Jack or Jill to check for updates and leave the computer connected and idle. Confirm **v28** next to ThomOS after the app restarts. No USB rewrite is needed for that signed app update.
 
@@ -71,7 +71,7 @@ Only continue if you specifically want to change the internal drive. Back up the
 
 Read the destination and confirmation carefully. After a successful install press **P** to shut down, remove the stick and start the PC. Complete setup again. You can continue using the USB trial indefinitely without installing.
 
-[How this download was tested](https://github.com/hooperalex/thomos-updates/blob/main/guide/VERIFY.md) · [Release files](https://github.com/hooperalex/thomos-updates/releases/tag/v28)
+[Version-specific test results](https://github.com/hooperalex/thomos-updates/blob/main/guide/VERIFY.md) · [Release files](https://github.com/hooperalex/thomos-updates/releases/tag/v28)
 
 <details>
 <summary>Optional download verification for advanced users</summary>

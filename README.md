@@ -20,9 +20,15 @@ I kept coming back to *Flubber*. Give the screen a little of that blue-green bou
 
 [Make your own screen](https://hooperalex.github.io/thomos-updates/create.html) · [Connect an MCP client](TEMPLATES.md) · [Explore the code](https://hooperalex.github.io/thomos-updates/code.html) · [Read the developer guide](guide/README.md)
 
-**New in v28** — Design a screen in the browser, then let an agent fill in the details. The USB and signed update share the same template renderer and MCP display tools. The visual editor runs on the web or from the downloaded source.
+<!-- release:start -->
+**[Latest app · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)** · **[USB · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)**
 
-Already have ThomOS installed? Ask Jack or Jill to check for updates, then leave the computer online and idle. Look for **v28** beside ThomOS after the app restarts. For a USB-only computer, [write the new image](USB-START.md) to a spare stick. Flashing erases the selected stick.
+- Build a layout by combining a title, fields, text, captions and read-only checkboxes. ThomOS handles the colour, movement and spacing.
+- Start with an email, note, packing list or reading card in the editor. Download just the layout, without your sample values.
+- Ask an agent to find and display a template. The same screen works through the native app and a local MCP server. Text-only clients get a readable fallback.
+
+On an installed PC, save your work and ask Jack or Jill to check for updates. Leave the computer online and idle. After the restart, look for **v28** beside ThomOS.
+<!-- release:end -->
 
 ## One surface, many shapes
 
@@ -61,7 +67,7 @@ Choose **Number** and change 26 to 42. Watch the `cards` field change alongside 
 
 ![The interactive ThomOS display lab with a liquid heart and its JSON message](demo/preview.png)
 
-The demo uses the v28 home renderer with simulated inputs. It works offline without an account, microphone, camera or Linux installation. It shows the home surface only. Voice recognition, browser automation and operating system actions require the full runtime.
+The demo uses the shared home renderer with simulated inputs. It works offline without an account, microphone, camera or Linux installation. It shows the home surface only. Voice recognition, browser automation and operating system actions require the full runtime.
 
 ## Follow a spoken word to the screen
 
@@ -109,7 +115,7 @@ Reload the saved HTML. If a cue looks wrong, compare its JSON with the sample ab
 
 ## System source and builds
 
-The [source directory](src/) includes the Python agent, browser renderer, application modules, offline assets, tests, Debian setup scripts and [live USB build scripts](src/live-build/). The [v28 release](https://github.com/hooperalex/thomos-updates/releases/tag/v28) includes the bootable USB image and a signed application update for installed devices. The repository snapshot includes additional files used to build and run the system.
+The [source directory](src/) includes the Python agent, browser renderer, application modules, offline assets, tests, Debian setup scripts and [live USB build scripts](src/live-build/). See the [release history](https://github.com/hooperalex/thomos-updates/releases) for signed app updates and bootable images. The repository snapshot includes additional files used to build and run the system.
 
 To check the package manifest and produce an application archive without installing anything, use a clean checkout and a new output filename.
 
@@ -126,4 +132,4 @@ The dry run also checks the host and can report a Debian requirement on other pl
 
 Use your own API key for live voice. Keep credentials, enrolled device images, account sessions, private signing keys, camera data and call history out of Git. The bundled [public verification key](src/voice-release.pem) verifies signed releases. It cannot sign an update. Independent deployments should configure their own release URL, verification key and private reporting destinations before enrollment.
 
-On a configured device the runtime can retain calls and local history. The v28 camera does not gate the wake phrase. Older setup notes under `src/` describe earlier pilot behavior. See [the release notes](src/Live-upgrade.md) for the changes and [third-party asset notices](src/assets/LICENSES.txt) for bundled artwork and libraries.
+On a configured device the runtime can retain calls and local history. The camera does not gate the wake phrase. Older setup notes under `src/` describe earlier pilot behavior. See [the release notes](src/Live-upgrade.md) for the changes and [third-party asset notices](src/assets/LICENSES.txt) for bundled artwork and libraries.

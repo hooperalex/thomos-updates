@@ -2,7 +2,7 @@
 
 [USB walkthrough](../USB-START.md) · [Developer guide](README.md) · [Template setup](../TEMPLATES.md)
 
-## What was checked
+## What was checked in v28
 
 The [v28 image](https://github.com/hooperalex/thomos-updates/releases/tag/v28) is **1,626,341,376 bytes**. The SHA-256 of the tested image is given below.
 
@@ -26,7 +26,7 @@ This check stopped before entering a paid key. It did not flash a physical drive
 
 The v27 verifier was run against the v28 release in a disposable Debian environment. The v27 public key verified the exact release bytes. A modified payload failed verification. A simulated failure restored v27 and its files. A simulated healthy restart committed v28. The upgraded widgets module then listed the MCP tools. Restart and health responses were simulated, so this exercise cannot confirm a specific computer received the release.
 
-An installed computer on the public signed feed can request an update through Jack or Jill. Save browser work before restarting. The app waits for idle time. Confirm **v28** in the lower-right corner. A USB-only session needs a newly flashed image to start at v28 each time.
+For the current app version and USB download, see the [setup guide](../USB-START.md). Test results on this page apply only to the version named in each section.
 
 ## Physical USB acceptance checklist
 
