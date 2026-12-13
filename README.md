@@ -2,6 +2,10 @@
 
 **I wanted my two sons to have a computer that takes the shape of their words.**
 
+**[Try ThomOS in your browser](https://hooperalex.github.io/thomos-updates/)** · **[Set up live voice on a PC](https://hooperalex.github.io/thomos-updates/#setup)**
+
+The free preview uses sample answers. Tap a question on a phone or computer. No download, microphone or account needed. Talking to Jack or Jill requires the USB setup and paid API access.
+
 I work in AI at a big tech company. With a few weeks of paternity leave, I wanted to put those skills to work on something for my boys. What would their first experience of AI look like if they could talk to the computer, watch it change shape and play with the answer?
 
 I kept coming back to *Flubber*. Give the screen a little of that blue-green bounce, add a hint of [Weebo](https://d23.com/a-to-z/flubber-film/), the flying robot with a personality of her own, and see how much of the usual desktop I could take away.
@@ -10,7 +14,7 @@ I kept coming back to *Flubber*. Give the screen a little of that blue-green bou
 
 *Ten seconds with the real v27 display and sample data.*
 
-**[Try the offline demo](#try-the-display)** · **[Boot from USB](#boot-from-usb)** · **[Join in](#join-in)**
+[Join in](#join-in) · [USB downloads](#boot-from-usb) · [Offline display lab](#try-the-display)
 
 ## One surface, many shapes
 
