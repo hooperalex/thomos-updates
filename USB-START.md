@@ -2,7 +2,9 @@
 
 [Open the step-by-step guide on your phone](https://hooperalex.github.io/thomos-updates/#setup) · [Try the free browser preview](https://hooperalex.github.io/thomos-updates/)
 
-**You can leave the PC’s usual operating system in place.** Write the stick once, start the PC from it and choose **Run from USB**. You can use the same stick on another compatible PC. Each normal USB session starts fresh. A portable system that keeps all your conversations and sign-ins on the stick is not part of v27.
+**You can leave the PC’s usual operating system in place.** Write the stick once, start the PC from it and choose **Run from USB**. You can use the same stick on another compatible PC. Each normal USB session starts fresh. A portable system that keeps all your conversations and sign-ins on the stick is not part of v28.
+
+**Already installed on an internal drive?** Save open work, ask Jack or Jill to check for updates and leave the computer connected and idle. Confirm **v28** next to ThomOS after the app restarts. No USB rewrite is needed for that signed app update.
 
 ## 1. Before you start
 
@@ -15,9 +17,9 @@ If you need to change firmware settings on a Windows PC, [find your BitLocker re
 
 ## 2. Make the USB on Windows, Mac or Linux
 
-1. **[Download the ThomOS v27 disk image (1.63 GB)](https://github.com/hooperalex/thomos-updates/releases/download/v27/ThomOS-v27-x86_64-UEFI.img)**. Keep the file in Downloads. Its name ends in `.img`. You do not need the source ZIP, release.json or release.sig.
+1. **[Download the ThomOS v28 disk image (1.63 GB)](https://github.com/hooperalex/thomos-updates/releases/download/v28/ThomOS-v28-x86_64-UEFI.img)**. Keep the file in Downloads. Its name ends in `.img`. You do not need the source ZIP, release.json or release.sig.
 2. Download [balenaEtcher](https://etcher.io/) for the computer you are using to write the stick. Install and open it.
-3. Unplug other external drives. Insert your spare stick. In Etcher select **Flash from file** and choose **ThomOS-v27-x86_64-UEFI.img**.
+3. Unplug other external drives. Insert your spare stick. In Etcher select **Flash from file** and choose **ThomOS-v28-x86_64-UEFI.img**.
 4. Choose **Select target**. Check the name **and** capacity twice. **Flash erases the selected drive.** If unsure, cancel. Click **Flash** and wait for validation to finish.
 5. If the computer offers to format, initialise or repair the result, dismiss that request. Eject the stick. Seeing only a small usable partition on a large stick is expected.
 
@@ -69,20 +71,20 @@ Only continue if you specifically want to change the internal drive. Back up the
 
 Read the destination and confirmation carefully. After a successful install press **P** to shut down, remove the stick and start the PC. Complete setup again. You can continue using the USB trial indefinitely without installing.
 
-[How this download was tested](https://github.com/hooperalex/thomos-updates/blob/main/guide/VERIFY.md) · [Release files](https://github.com/hooperalex/thomos-updates/releases/tag/v27)
+[How this download was tested](https://github.com/hooperalex/thomos-updates/blob/main/guide/VERIFY.md) · [Release files](https://github.com/hooperalex/thomos-updates/releases/tag/v28)
 
 <details>
 <summary>Optional download verification for advanced users</summary>
 
 The file to flash ends in **.img**. GitHub’s source archives contain code. The signed release.json and release.sig files are for the installed app updater.
 
-[Download the checksum file](https://github.com/hooperalex/thomos-updates/releases/download/v27/ThomOS-v27-x86_64-UEFI.img.sha256), save both downloads in the same folder and run the command for your system there.
+[Download the checksum file](https://github.com/hooperalex/thomos-updates/releases/download/v28/ThomOS-v28-x86_64-UEFI.img.sha256), save both downloads in the same folder and run the command for your system there.
 
 | System | Command |
 | --- | --- |
-| macOS | `shasum -a 256 -c ThomOS-v27-x86_64-UEFI.img.sha256` |
-| Linux | `sha256sum -c ThomOS-v27-x86_64-UEFI.img.sha256` |
-| Windows PowerShell | `Get-FileHash .\ThomOS-v27-x86_64-UEFI.img -Algorithm SHA256` |
+| macOS | `shasum -a 256 -c ThomOS-v28-x86_64-UEFI.img.sha256` |
+| Linux | `sha256sum -c ThomOS-v28-x86_64-UEFI.img.sha256` |
+| Windows PowerShell | `Get-FileHash .\ThomOS-v28-x86_64-UEFI.img -Algorithm SHA256` |
 
 On Windows compare the hash with the first value in the checksum file, ignoring letter case. If verification fails, download the image again.
 

@@ -4,13 +4,13 @@
 
 ## What was checked
 
-The public v27 disk image was downloaded from [GitHub Releases](https://github.com/hooperalex/thomos-updates/releases/tag/v27) without a GitHub login. Its size was **1,626,341,376 bytes**. Its SHA-256 matched the published checksum.
+The [v28 image](https://github.com/hooperalex/thomos-updates/releases/tag/v28) is **1,626,341,376 bytes**. The SHA-256 of the tested image is given below.
 
 ```text
-b7bbe8d0998bc4fd41f0dc968f3aea0081ac712dd0c64e15d726f74e39d8b66f
+afd198c035d2a7d9132d90473b49a5f989673d8ea858e674e66056d27f0c81b1
 ```
 
-The downloaded image was attached as USB mass storage to an x86-64 QEMU machine with UEFI, 3,584 MiB RAM, four virtual CPUs, a temporary write overlay and no internal disk. Both trials used the default live session.
+The v28 release image was attached as USB mass storage to an x86-64 QEMU machine with UEFI, 3,584 MiB RAM, four virtual CPUs, a temporary write overlay and no internal disk. Both trials used the default live session.
 
 | Trial | Observed result |
 | --- | --- |
@@ -20,7 +20,13 @@ The downloaded image was attached as USB mass storage to an x86-64 QEMU machine 
 | Screen builder | Four layouts, edit, reorder, export and validate a downloaded file |
 | MCP | Local stdio handshake, tool discovery, structured card result and rendered email in a browser test host |
 
-This check stopped before entering a paid key. It did not flash a physical drive, modify an internal disk, test a real microphone or complete a billed voice call. Virtual Ethernet does not establish support for a particular Wi-Fi card. The screen builder and MCP checks use current source, separate from v27 media.
+This check stopped before entering a paid key. It did not flash a physical drive, modify an internal disk, test a real microphone or complete a billed voice call. Virtual Ethernet does not establish support for a particular Wi-Fi card. The MCP protocol and editor tests used the matching source checkout. The MCP launcher extracted from the finished USB filesystem also returned a packing card with the expected checked and unchecked rows. The editor is hosted separately.
+
+### Updating an installed system
+
+The v27 verifier was run against the v28 release in a disposable Debian environment. The v27 public key verified the exact release bytes. A modified payload failed verification. A simulated failure restored v27 and its files. A simulated healthy restart committed v28. The upgraded widgets module then listed the MCP tools. Restart and health responses were simulated, so this exercise cannot confirm a specific computer received the release.
+
+An installed computer on the public signed feed can request an update through Jack or Jill. Save browser work before restarting. The app waits for idle time. Confirm **v28** in the lower-right corner. A USB-only session needs a newly flashed image to start at v28 each time.
 
 ## Physical USB acceptance checklist
 

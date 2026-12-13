@@ -12,7 +12,7 @@ I kept coming back to *Flubber*. Give the screen a little of that blue-green bou
 
 ![ThomOS changes from a liquid heart to 26, checks off a beach packing list and brings up train times](demo/thomos.gif)
 
-*Ten seconds with the real v27 display and sample data.*
+*Ten seconds with the real v28 display and sample data.*
 
 [Join in](#join-in) · [USB downloads](#boot-from-usb) · [Offline display lab](#try-the-display)
 
@@ -20,7 +20,9 @@ I kept coming back to *Flubber*. Give the screen a little of that blue-green bou
 
 [Make your own screen](https://hooperalex.github.io/thomos-updates/create.html) · [Connect an MCP client](TEMPLATES.md) · [Explore the code](https://hooperalex.github.io/thomos-updates/code.html) · [Read the developer guide](guide/README.md)
 
-The USB runs v27. The main branch also includes the new template editor, reusable parts and MCP tools. To experiment with those, use the browser editor or download the current source. They are not bundled with the original v27 image.
+**New in v28** — Design a screen in the browser, then let an agent fill in the details. The USB and signed update share the same template renderer and MCP display tools. The visual editor runs on the web or from the downloaded source.
+
+Already have ThomOS installed? Ask Jack or Jill to check for updates, then leave the computer online and idle. Look for **v28** beside ThomOS after the app restarts. For a USB-only computer, [write the new image](USB-START.md) to a spare stick. Flashing erases the selected stick.
 
 ## One surface, many shapes
 
@@ -47,7 +49,7 @@ What would make a kid light up the first time they talk to a computer? [Pitch a 
 ThomOS is an experimental voice-first Linux desktop for 64-bit Intel and AMD PCs.
 
 
-**[Download the v27 USB image](https://github.com/hooperalex/thomos-updates/releases/download/v27/ThomOS-v27-x86_64-UEFI.img)** · **[Make a bootable USB](USB-START.md)** · [Release notes and checksum](https://github.com/hooperalex/thomos-updates/releases/tag/v27)
+**[Download the v28 USB image](https://github.com/hooperalex/thomos-updates/releases/download/v28/ThomOS-v28-x86_64-UEFI.img)** · **[Make a bootable USB](USB-START.md)** · [Release notes and checksum](https://github.com/hooperalex/thomos-updates/releases/tag/v28)
 
 You’ll need a spare 4 GB or larger USB stick, 64-bit UEFI with Secure Boot off, internet and your own billed OpenAI API key for voice. Flashing erases the selected stick. For family testing, use it with an adult. Live voice sends audio to OpenAI, and the system can save calls locally. The offline demo uses sample data.
 
@@ -59,7 +61,7 @@ Choose **Number** and change 26 to 42. Watch the `cards` field change alongside 
 
 ![The interactive ThomOS display lab with a liquid heart and its JSON message](demo/preview.png)
 
-The demo uses the v27 home renderer with simulated inputs. It works offline without an account, microphone, camera or Linux installation. It shows the home surface only. Voice recognition, browser automation and operating system actions require the full runtime.
+The demo uses the v28 home renderer with simulated inputs. It works offline without an account, microphone, camera or Linux installation. It shows the home surface only. Voice recognition, browser automation and operating system actions require the full runtime.
 
 ## Follow a spoken word to the screen
 
@@ -107,7 +109,7 @@ Reload the saved HTML. If a cue looks wrong, compare its JSON with the sample ab
 
 ## System source and builds
 
-The [source directory](src/) includes the Python agent, browser renderer, application modules, offline assets, tests, Debian setup scripts and [live USB build scripts](src/live-build/). The [v27 release](https://github.com/hooperalex/thomos-updates/releases/tag/v27) includes the bootable USB image and a signed application update for installed devices. The repository snapshot includes additional files used to build and run the system.
+The [source directory](src/) includes the Python agent, browser renderer, application modules, offline assets, tests, Debian setup scripts and [live USB build scripts](src/live-build/). The [v28 release](https://github.com/hooperalex/thomos-updates/releases/tag/v28) includes the bootable USB image and a signed application update for installed devices. The repository snapshot includes additional files used to build and run the system.
 
 To check the package manifest and produce an application archive without installing anything, use a clean checkout and a new output filename.
 
@@ -124,4 +126,4 @@ The dry run also checks the host and can report a Debian requirement on other pl
 
 Use your own API key for live voice. Keep credentials, enrolled device images, account sessions, private signing keys, camera data and call history out of Git. The bundled [public verification key](src/voice-release.pem) verifies signed releases. It cannot sign an update. Independent deployments should configure their own release URL, verification key and private reporting destinations before enrollment.
 
-On a configured device the runtime can retain calls and local history. The v27 camera does not gate the wake phrase. Older setup notes under `src/` describe earlier pilot behavior. See [the release notes](src/Live-upgrade.md) for the changes and [third-party asset notices](src/assets/LICENSES.txt) for bundled artwork and libraries.
+On a configured device the runtime can retain calls and local history. The v28 camera does not gate the wake phrase. Older setup notes under `src/` describe earlier pilot behavior. See [the release notes](src/Live-upgrade.md) for the changes and [third-party asset notices](src/assets/LICENSES.txt) for bundled artwork and libraries.

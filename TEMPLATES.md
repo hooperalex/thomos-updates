@@ -4,7 +4,18 @@
 
 Start with **email**, **note**, **packing** or **reading**. Give the template a new name, change a label, add a part and move it up. Try long sample values. Select **Download template**. The file includes the field names and labels. It leaves out the sample values. Keep personal details out of names and labels too.
 
-The browser editor and the source checkout include this feature. The downloadable v27 USB predates it. Installing the MCP server on a laptop does not update a separate ThomOS device.
+The v28 USB and signed update both support card previews and MCP over standard input and output. The browser editor runs on GitHub Pages or from docs/create.html in the source download. An exported file belongs on the computer running the agent. A download on your phone does not install a template on a different device.
+
+## Which setup do I need?
+
+| Goal | Where to start |
+| --- | --- |
+| Try a screen | Use the web editor above. No key or USB required |
+| Ask Jack or Jill to show a card | On v28, try “Show a temporary packing card with the towel checked and the water bottle unchecked.” The built-in cards are email, note and packing |
+| Connect a desktop agent | Use the Python setup helper below on the same computer as the MCP client |
+| Run a local MCP client on ThomOS itself | Configure the command as `/usr/bin/python3` with arguments `-B`, `/opt/voice/widgets.py`, `--mcp`. Run as the regular user. The server starts on demand |
+
+For a custom card on ThomOS, put the validated JSON file under `~/.config/thomos/templates/` in the voice user’s home. The v28 USB includes `/opt/voice/template_setup.py`. A machine upgraded from an older version may only have the native entry point, so validate with the source helper on your development computer before copying. No file transfer happens through the MCP display tools. A normal USB session loses local changes on shutdown.
 
 ## What belongs in a part?
 
@@ -83,7 +94,7 @@ A client that supports [MCP Apps](https://modelcontextprotocol.io/extensions/app
 
 3. For a follow-up, supply the complete data again with the changed value. There is no hidden patch state. Use `show_markdown` for a one-off table or list.
 
-On a system built from this source, the native `app_view` tool uses `{"action":"catalogue","query":"note"}`, then `{"action":"compose","template":"note","data":{"title":"Moon garden","body":"Plant seeds."}}`. Use `read` and `dismiss` on that preview. Keep real saved-record searches and draft edits in their existing tools.
+On ThomOS v28, the native `app_view` tool uses `{"action":"catalogue","query":"note"}`, then `{"action":"compose","template":"note","data":{"title":"Moon garden","body":"Plant seeds."}}`. Use `read` and `dismiss` on that preview. Keep real saved-record searches and draft edits in their existing tools.
 
 ## Contributing a new part
 

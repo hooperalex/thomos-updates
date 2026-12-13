@@ -8,12 +8,12 @@ ThomOS gives an agent a dedicated Linux computer. Jack or Jill receives audio, c
 
 | Surface | What it runs |
 | --- | --- |
-| [Public USB](https://github.com/hooperalex/thomos-updates/releases/tag/v27) | v27, with the shared microphone path, native screens and the first-run wizard |
+| [Public USB](https://github.com/hooperalex/thomos-updates/releases/tag/v28) | v28 with the setup wizard, native template cards and stdio MCP server |
 | [Free preview](https://hooperalex.github.io/thomos-updates/) | Browser renderer with simulated data. No live calls or device access |
-| [Template editor](https://hooperalex.github.io/thomos-updates/create.html) and main branch | v27-based development source with reusable parts, template tools and an MCP server |
+| [Template editor](https://hooperalex.github.io/thomos-updates/create.html) and main branch | Browser-based layout editor, reusable parts and the source for v28 |
 | Installed device | Its installed app version plus any approved, signed updates. A commit to main does not upgrade the device |
 
-The source graph is pinned to [d3fea22](https://github.com/hooperalex/thomos-updates/tree/d3fea2208b642477d9372a0a3ffa45d83a3cfe2b). Later guide files and [template regression tests](../tests/test_templates.py) sit outside that snapshot. Some paths retain the names Jarvis and VoiceLab for compatibility. Treat earlier pilot notes in src as historical where they differ from the public guide.
+The source graph is pinned to [f023137](https://github.com/hooperalex/thomos-updates/tree/f02313717ca60c16553fdba428f349b6c3e51506). The v28 map includes the [template regression tests](../tests/test_templates.py) and the shared MCP server in widgets.py. The guides and generated files are maintained separately. Some paths retain the names Jarvis and VoiceLab for compatibility. Treat earlier pilot notes in src as historical where they differ from the public guide.
 
 ## System boundaries
 
@@ -47,7 +47,7 @@ flowchart TD
 1. [GRUB](../src/live-build/grub.cfg) locates the JARVISLIVE volume and loads the kernel and initramfs. The normal USB session uses a temporary overlay. [thomos-start](../src/thomos-start) offers a short choice between running, installing and repairing. [internal-install.py](../src/internal-install.py) checks the boot medium, destination, disk layout and install mode before copying system files. It uses the immutable system image, so do not expect a configured live session to transfer automatically.
 2. [kiosk](../src/kiosk) starts audio services, a site preview on loopback port 8080 and a supervised agent process. [agent.py](../src/agent.py) serves the home interface and controls on loopback port 8090. A page reload, agent restart and OS reboot affect different state.
 3. [onboarding.py](../src/onboarding.py) checks connectivity and key status. [setup.html](../src/setup.html) presents Wi-Fi, API key, assistant, first name, city and optional camera prompts. [wifi_bridge.py](../src/wifi_bridge.py) and [wifi_drivers.py](../src/wifi_drivers.py) bridge network operations and hardware diagnosis. [live-console](../src/live-console) provides recovery even when speech is unavailable.
-4. [wake.py](../src/wake.py) handles local detection. The v27 audio path captures at 24 kHz and converts for the wake detector. A recognised face is not required. A tap on the wake phrase gives a second entry point. Follow `run → call → conversation → live_session` in [agent.py](../src/agent.py) for the session lifecycle.
+4. [wake.py](../src/wake.py) handles local detection. The audio path introduced in v27 captures at 24 kHz and converts for the wake detector. A recognised face is not required. A tap on the wake phrase gives a second entry point. Follow `run → call → conversation → live_session` in [agent.py](../src/agent.py) for the session lifecycle.
 
 ## 2. From a sentence to pixels
 
