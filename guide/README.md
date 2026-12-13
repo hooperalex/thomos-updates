@@ -7,7 +7,7 @@ ThomOS gives an agent a dedicated Linux computer. Jack or Jill receives audio, c
 ## Which version am I reading?
 
 <!-- release:start -->
-**[Latest app · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)** · **[USB · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)**
+**[Latest app · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)** · **[USB · v28](https://github.com/hooperalex/thomos-updates/releases/tag/v28)** · [Offline handbook](https://github.com/hooperalex/thomos-updates/releases/download/v28/ThomOS-v28-Handbook.html)
 
 On an installed PC, save your work and ask Jack or Jill to check for updates. Leave the computer online and idle. After the restart, look for **v28** beside ThomOS.
 
