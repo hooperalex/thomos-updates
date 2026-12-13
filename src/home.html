@@ -19,6 +19,11 @@ canvas{transition:opacity .65s;display:block;width:78vmin;height:78vmin;position
 #skin{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #sheet{position:absolute;color:#f5fcff;font:550 var(--type)/1.28 Quicksand,sans-serif;letter-spacing:-.014em;transform-origin:50% 50%;padding:1em;opacity:0;overflow:hidden}
 #sheet h1{font-size:1.14em;font-weight:650;line-height:1.25;margin:.14em .48em .48em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sheet[data-kind=parts] .row>span{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--linecap,none)}
+#sheet[data-kind=parts] .field{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:baseline}
+#sheet[data-kind=parts] .caption,#sheet[data-kind=parts] .field>span:first-child{opacity:.76;font-size:.83em}
+#sheet[data-kind=parts] .check{grid-template-columns:1.3em minmax(0,1fr)}
+#sheet[data-kind=parts] .check>span:first-child{color:#84f5e1}
 #sheet .row{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.65em;align-items:center;border-radius:.64em;padding:.51em .62em}
 #sheet .row.active{background:hsla(var(--glass),95%,69%,.18);color:white;box-shadow:inset .13em 0 hsl(var(--glass),90%,79%)}
 #sheet .row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -816,6 +821,33 @@ function present(model){
  const page=model.pages>1?' · '+model.page+' / '+model.pages:''
  sheet.setAttribute('aria-label',(model.title||kind)+page)
  sheet.replaceChildren()
+ if(kind==='parts'){
+  const h=document.createElement('h1')
+  h.textContent=model.title
+  sheet.append(h)
+  for(const [role,label,value] of rows){
+   if(!['field','body','caption','check'].includes(role))continue
+   const line=document.createElement('div')
+   line.className='row '+role
+   function add(text){
+    const cell=document.createElement('span')
+    cell.textContent=text
+    line.append(cell)
+   }
+   if(role==='field')add(label)
+   if(role==='check'){
+    line.setAttribute('role','checkbox')
+    line.setAttribute('aria-readonly','true')
+    line.setAttribute('aria-checked',String(value===true))
+    add(value===true?'☑':'☐')
+    add(label)
+   }else add(value)
+   sheet.append(line)
+  }
+  form.dirty=true
+  document.documentElement.dataset.formReady=String(model.id)
+  return
+ }
  if(kind==='mind_map'){
   drawMindMap(model)
   form.dirty=true

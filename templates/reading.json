@@ -1,0 +1,10 @@
+{
+  "name": "reading",
+  "parts": [
+    {"part": "title", "key": "book"},
+    {"part": "field", "key": "chapter", "label": "Chapter"},
+    {"part": "body", "key": "question"},
+    {"part": "check", "key": "finished", "label": "Read together"},
+    {"part": "caption", "key": "next", "optional": true}
+  ]
+}

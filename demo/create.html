@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about:; img-src data:; connect-src 'none'">
+<title>Make a screen · ThomOS</title>
+<style>
+*{box-sizing:border-box}body{max-width:1320px;margin:auto;padding:20px;background:#05090e;color:#f1f7ff;font:16px/1.5 system-ui}
+header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+a,strong{color:#79ebd8}a{text-underline-offset:4px}h1{letter-spacing:-.045em;margin:20px 0 0}p{color:#b8c7d5;margin:6px 0 20px}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}aside{position:sticky;top:12px;align-self:start}
+iframe{display:block;border:1px solid #234051;border-radius:18px;width:100%;height:55vh;background:black}
+button,input,select,textarea{color:inherit;font:inherit;background:#122130;border:1px solid #304657;border-radius:10px;padding:8px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#7ef5de}#save{background:#7ef5de;color:#062625;font-weight:bold}button:disabled{opacity:.45}
+label{flex:1;min-width:94px;font-size:14px;color:#b8c7d5}input,select,textarea{display:block;width:100%;color:white;font-size:16px}
+article{border-top:1px solid #203542;padding:12px 0;margin-top:10px}article>label{display:block;margin-top:6px}nav{margin:12px 0}
+#status{color:#ffb992;margin:6px 0}small{color:#afc5cc}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:780px){main{display:flex;flex-direction:column;gap:6px}aside{width:100%;background:#05090e;z-index:2;top:0}iframe{height:28vh;min-height:180px}aside small{display:none}body{padding:12px}aside nav{margin:5px 0}}
+</style>
+<header><a href="./">← Try ThomOS</a><a href="https://github.com/hooperalex/thomos-updates/blob/main/TEMPLATES.md">Install & connect MCP</a></header>
+<h1>Make a screen</h1><p>Start with a layout. Change its parts. Sample values stay in this tab and are left out of the download.</p>
+<main><aside><iframe title="Live card preview" sandbox="allow-scripts" allow="microphone 'none'; camera 'none'"></iframe>
+<nav><button id="save">Download template</button><button id="add">+ Add part</button></nav>
+<div id="status" role="status"></div><small>Use short lowercase names. Keys are the names an agent uses to fill the screen.</small></aside>
+<section><div class="line"><label>Start from<select id="preset"></select></label><label>Template name<input id="name" maxlength="32"></label></div>
+<div id="parts"></div><details><summary>Example MCP arguments</summary><pre id="json"></pre></details></section></main>
+<script>
+const $=id=>document.getElementById(id),frame=document.querySelector('iframe')
+const library=LIBRARY_JSON,limits=PART_LIMITS
+const samples={subject:'A day at the beach',from:'Sam',to:'Jill',body:'Bring your bucket and spade!',title:'Tomorrow’s adventure',when:'Saturday at ten',water:false,towel:true,book:'The moon garden',chapter:'Three',question:'What would you plant on the moon?',finished:false,next:'Read together tomorrow'}
+let current,seq=0,parts=[],spec,values
+function update(){
+ const name=$('name').value
+ spec={name,parts:[]};values=Object.create(null)
+ let errors=[]
+ if(!/^[a-z][a-z0-9_-]{0,31}$/.test(name)||['email','note','packing'].includes(name))errors.push('Choose a new lowercase template name.')
+ for(const {part,key,label,optional,value} of parts){
+  if(!/^[a-z][a-z0-9_]{0,31}$/.test(key)||Object.hasOwn(values,key))errors.push('Use a different lowercase key for each part.')
+  let item={part,key}
+  if(['field','check'].includes(part)){
+   if(!label.trim()||/[\p{C}\p{Zl}\p{Zp}]/u.test(label))errors.push('Give each field and check a short, printable label.')
+   item.label=label
+  }
+  if(optional)item.optional=true
+  spec.parts.push(item);values[key]=value
+ }
+ $('status').textContent=errors[0]||''
+ $('save').disabled=!!errors.length
+ $('add').disabled=parts.length>=6
+ $('json').textContent=JSON.stringify({template:name,data:values},null,2)
+ current={state:'listen',form:{id:String(++seq),kind:'parts',title:parts[0].value,rows:parts.slice(1).map(p=>[p.part,p.label,p.value])}}
+ frame.contentWindow.postMessage({visual:current},'*')
+}
+function draw(){
+ $('parts').replaceChildren()
+ parts.forEach((p,i)=>{
+  const card=document.createElement('article'),line=document.createElement('div')
+  $('parts').append(card);card.append(line);line.className='line'
+  function control(caption,k,opts,limit,target=line){
+   const wrap=document.createElement('label'),el=document.createElement(opts?'select':p.part==='body'&&k==='value'?'textarea':'input')
+   if(opts)opts.forEach(v=>el.add(new Option(v,v)))
+   else el.maxLength=limit
+   wrap.textContent=caption;wrap.append(el);target.append(wrap)
+   el.value=p[k]
+   el.oninput=()=>{
+    if(k==='part'){
+     p.part=el.value;p.value=p.part==='check'?false:'Sample text';p.label=['field','check'].includes(p.part)?'Label':''
+     draw();return
+    }
+    p[k]=typeof p[k]==='boolean'?el.value==='true':el.value
+    update()
+   }
+  }
+  if(i)control('Part','part',['field','body','caption','check'])
+  control(i?'Key':'Title key','key',null,32)
+  if(['field','check'].includes(p.part))control('Label','label',null,24)
+  control('Sample '+p.part,'value',p.part==='check'?['false','true']:null,limits[p.part],card)
+  if(i){
+   const nav=document.createElement('nav');card.append(nav)
+   control('Optional','optional',['false','true'],null,nav)
+   function action(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn();draw()};nav.append(b)}
+   if(i>1)action('Move up',()=>parts.splice(i-1,0,parts.splice(i,1)[0]))
+   if(parts.length>2)action('Remove',()=>parts.splice(i,1))
+  }
+ })
+ update()
+}
+Object.keys(library).forEach(name=>$('preset').add(new Option(name,name)))
+$('preset').onchange=()=>{
+ const name=$('preset').value;$('name').value='my_'+name
+ parts=library[name].map(p=>({label:'',optional:false,...p,value:samples[p.key]}))
+ draw()
+}
+$('name').oninput=update
+$('add').onclick=()=>{parts.push({part:'body',key:'text'+(++seq),value:'Sample text',label:'',optional:false});draw()}
+$('save').onclick=()=>{
+ update();if($('save').disabled)return
+ const link=document.createElement('a')
+ link.download=spec.name+'.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(spec,null,2)],{type:'application/json'}))
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
